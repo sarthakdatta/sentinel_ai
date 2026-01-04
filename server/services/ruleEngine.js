@@ -61,6 +61,21 @@ class RuleEngine {
       case 'ADA_COLOR_CONTRAST':
         return this.checkColorContrastWithPages(rule, scanData);
 
+      case 'ADA_LINK_TEXT':
+        return this.checkLinkTextWithPages(rule, scanData);
+
+      case 'ADA_LANG_ATTRIBUTE':
+        return this.checkLangAttributeWithPages(rule, scanData);
+
+      case 'ADA_LANDMARKS':
+        return this.checkLandmarksWithPages(rule, scanData);
+
+      case 'ADA_FOCUS_VISIBLE':
+        return this.checkFocusVisibleWithPages(rule, scanData);
+
+      case 'ADA_SKIP_NAV':
+        return this.checkSkipNavWithPages(rule, scanData);
+
       // CalOPPA Rules
       case 'CALOPPA_PRIVACY_POLICY':
         return this.checkCalOPPAPrivacyPolicyWithPages(rule, scanData);
@@ -425,6 +440,213 @@ class RuleEngine {
         },
         remediation: `Test color contrast using tools like WebAIM Contrast Checker, axe DevTools, or browser extensions. Verify: (1) All body text meets 4.5:1 contrast ratio against background, (2) Large text (18pt+ or 14pt+ bold) meets 3:1 ratio, (3) UI components and their states (hover, focus, disabled) meet 3:1 ratio, (4) Icons and graphical objects meet 3:1 ratio. Fix any failing elements by adjusting colors, adding borders, or changing background colors. Don't rely on color alone to convey information.`,
       });
+    }
+
+    return findings;
+  }
+
+  // New Enhanced ADA Checks
+  checkLinkTextWithPages(rule, scanData) {
+    const findings = [];
+    const vagueLinkPatterns = [
+      'click here',
+      'read more',
+      'learn more',
+      'more',
+      'here',
+      'link',
+      'this link',
+      'more info',
+      'details',
+      'info',
+    ];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const links = page.links || [];
+      
+      const vagueLinks = links.filter(link => {
+        const text = (link.text || '').toLowerCase().trim();
+        return vagueLinkPatterns.some(pattern => text === pattern || text === pattern + '...');
+      });
+
+      if (vagueLinks.length > 0) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Non-Descriptive Link Text: This page (${page.url || pageUrl}) contains ${vagueLinks.length} link(s) with vague or non-descriptive text like "click here", "read more", or "learn more". Screen reader users often navigate by links alone, and these generic phrases provide no context about where the link leads.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            vague_links_count: vagueLinks.length,
+            examples: vagueLinks.slice(0, 5).map(l => ({ text: l.text, href: l.href })),
+          },
+          remediation: `Replace generic link text with descriptive text that explains the link's destination or purpose. For example: instead of "Click here to view our plans", use "View our pricing plans". If using "Read more", add context like "Read more about accessibility compliance". For icon-only links, use aria-label to provide an accessible name.`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  checkLangAttributeWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = page.html || '';
+      
+      // Check if lang attribute exists on html element
+      const hasLangAttr = /<html[^>]*\slang\s*=\s*["'][^"']+["']/i.test(html);
+
+      if (!hasLangAttr) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Missing Language Attribute: This page (${page.url || pageUrl}) does not specify the page language using the lang attribute on the <html> element. Screen readers use this attribute to pronounce content correctly. Without it, screen readers may use incorrect pronunciation rules, making content difficult to understand.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            has_lang_attribute: false,
+          },
+          remediation: `Add the lang attribute to the <html> element with the appropriate language code. For English: <html lang="en">. For other languages, use the correct ISO 639-1 code (e.g., "es" for Spanish, "fr" for French, "de" for German). If the page contains content in multiple languages, use the lang attribute on specific elements to indicate language changes.`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  checkLandmarksWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = (page.html || '').toLowerCase();
+      
+      // Check for semantic landmarks
+      const hasMain = /<main[^>]*>|role\s*=\s*["']main["']/i.test(html);
+      const hasNav = /<nav[^>]*>|role\s*=\s*["']navigation["']/i.test(html);
+      const hasHeader = /<header[^>]*>|role\s*=\s*["']banner["']/i.test(html);
+      const hasFooter = /<footer[^>]*>|role\s*=\s*["']contentinfo["']/i.test(html);
+
+      const missingLandmarks = [];
+      if (!hasMain) missingLandmarks.push('main');
+      if (!hasNav) missingLandmarks.push('navigation');
+      if (!hasHeader) missingLandmarks.push('banner/header');
+
+      if (missingLandmarks.length >= 2) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Missing Landmark Regions: This page (${page.url || pageUrl}) is missing important ARIA landmark regions: ${missingLandmarks.join(', ')}. Landmarks help screen reader users quickly navigate to different sections of the page without having to tab through all content.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            missing_landmarks: missingLandmarks,
+            has_main: hasMain,
+            has_nav: hasNav,
+            has_header: hasHeader,
+            has_footer: hasFooter,
+          },
+          remediation: `Add HTML5 semantic elements to define page regions: (1) Use <main> for the primary content area, (2) Use <nav> for navigation menus, (3) Use <header> for page headers/banners, (4) Use <footer> for page footer information. Alternatively, use ARIA role attributes (role="main", role="navigation", role="banner", role="contentinfo") on generic elements.`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  checkFocusVisibleWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = page.html || '';
+      
+      // Check for CSS that removes focus outlines
+      const hasOutlineNone = /outline\s*:\s*none|outline\s*:\s*0(?![.\d])|:focus\s*\{[^}]*outline\s*:\s*none/i.test(html);
+      const hasOutlineZero = /:focus\s*\{[^}]*outline-width\s*:\s*0/i.test(html);
+      
+      // Also check for inline styles
+      const inlineOutlineNone = /style\s*=\s*["'][^"']*outline\s*:\s*none/i.test(html);
+
+      if (hasOutlineNone || hasOutlineZero || inlineOutlineNone) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Focus Indicator Removed: This page (${page.url || pageUrl}) contains CSS that removes focus outlines (outline: none or outline: 0). This makes it impossible for keyboard users to see which element is currently focused, severely impacting keyboard navigation accessibility.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            has_outline_none: hasOutlineNone,
+            has_outline_zero: hasOutlineZero,
+            has_inline_outline_none: inlineOutlineNone,
+          },
+          remediation: `Remove CSS rules that hide focus outlines, or replace them with custom visible focus styles. Good practices: (1) Never use "outline: none" without providing an alternative focus indicator, (2) Use :focus-visible for modern browsers to show focus only on keyboard navigation, (3) Custom focus styles should have at least 3:1 contrast ratio, (4) Consider using box-shadow or border as alternative focus indicators.`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  checkSkipNavWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = (page.html || '').toLowerCase();
+      const links = page.links || [];
+      
+      // Check for skip navigation link
+      const hasSkipLink = links.some(link => {
+        const text = (link.text || '').toLowerCase();
+        const href = (link.href || '').toLowerCase();
+        return (
+          text.includes('skip to') ||
+          text.includes('skip nav') ||
+          text.includes('skip to content') ||
+          text.includes('skip to main') ||
+          text.includes('jump to content') ||
+          href === '#main' ||
+          href === '#main-content' ||
+          href === '#content' ||
+          href === '#maincontent'
+        );
+      });
+
+      // Also check HTML directly
+      const htmlHasSkipLink = /skip\s*(to\s*)?(main\s*)?content|skip\s*nav/i.test(html);
+
+      if (!hasSkipLink && !htmlHasSkipLink) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Missing Skip Navigation Link: This page (${page.url || pageUrl}) does not appear to have a "skip to main content" link. Keyboard users must tab through all navigation and header links on every page before reaching the main content, which is time-consuming and frustrating.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            has_skip_link: false,
+          },
+          remediation: `Add a skip navigation link as the first focusable element on the page. Implementation: (1) Create a link that points to the main content area: <a href="#main-content" class="skip-link">Skip to main content</a>, (2) Add id="main-content" to your main content container, (3) Style the link to be visually hidden until focused: .skip-link { position: absolute; left: -9999px; } .skip-link:focus { left: 10px; top: 10px; }. The link should become visible when focused via keyboard.`,
+        });
+      }
     }
 
     return findings;

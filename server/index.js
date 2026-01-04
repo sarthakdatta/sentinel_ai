@@ -6,14 +6,27 @@ const passport = require('passport');
 const session = require('express-session');
 require('dotenv').config();
 
+// Initialize Sentry (must be first)
+const { initializeSentry, errorHandler: sentryErrorHandler, requestHandler, tracingHandler } = require('./lib/sentry');
+initializeSentry();
+
 const authRoutes = require('./routes/auth');
 const scanRoutes = require('./routes/scans');
 const reportRoutes = require('./routes/reports');
 const stripeRoutes = require('./routes/stripe');
 const alertsRoutes = require('./routes/alerts');
+const schedulesRoutes = require('./routes/schedules');
+const websitesRoutes = require('./routes/websites');
+const scheduler = require('./services/scheduler');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+
+// Sentry request handler (must be first middleware)
+if (process.env.SENTRY_DSN) {
+  app.use(requestHandler());
+  app.use(tracingHandler());
+}
 
 // Middleware
 app.use(helmet());
@@ -89,6 +102,13 @@ app.use('/api/scans', scanRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/alerts', alertsRoutes);
+app.use('/api/schedules', schedulesRoutes);
+app.use('/api/websites', websitesRoutes);
+
+// Sentry error handler (must be before custom error handler)
+if (process.env.SENTRY_DSN) {
+  app.use(sentryErrorHandler());
+}
 
 // Error handling
 app.use((err, req, res, next) => {
@@ -126,6 +146,11 @@ app.use((req, res) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
+  
+  // Start the scan scheduler (only if enabled)
+  if (process.env.ENABLE_SCHEDULER === 'true') {
+    scheduler.startScheduler();
+  }
 });
 
 module.exports = app;

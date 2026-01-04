@@ -117,6 +117,51 @@ async function seed() {
         explanation: 'Low color contrast makes text difficult to read for users with visual impairments.',
         remediation: 'Ensure text meets WCAG AA contrast ratios (4.5:1 for normal text, 3:1 for large text).'
       },
+      {
+        law_code: 'ADA',
+        code: 'ADA_LINK_TEXT',
+        requirement: 'Use descriptive link text',
+        condition: 'Links use vague or non-descriptive text like "click here" or "read more"',
+        severity: 'medium',
+        explanation: 'Screen reader users often navigate by links alone. Vague link text like "click here" provides no context about the destination.',
+        remediation: 'Replace generic link text with descriptive text that explains where the link goes, e.g., "View our pricing plans" instead of "Click here".'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_LANG_ATTRIBUTE',
+        requirement: 'Specify page language',
+        condition: 'HTML element is missing the lang attribute',
+        severity: 'medium',
+        explanation: 'Screen readers use the lang attribute to properly pronounce content. Missing language specification can cause incorrect pronunciation.',
+        remediation: 'Add the lang attribute to the <html> element, e.g., <html lang="en"> for English content.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_LANDMARKS',
+        requirement: 'Use ARIA landmarks for page regions',
+        condition: 'Page is missing semantic landmark regions (main, nav, header)',
+        severity: 'low',
+        explanation: 'ARIA landmarks help screen reader users navigate and understand page structure by identifying regions like navigation, main content, and footer.',
+        remediation: 'Use HTML5 semantic elements (main, nav, header, footer) or ARIA landmark roles to identify page regions.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_FOCUS_VISIBLE',
+        requirement: 'Ensure focus indicators are visible',
+        condition: 'CSS removes or hides focus outlines on interactive elements',
+        severity: 'medium',
+        explanation: 'Keyboard users rely on visible focus indicators to know which element is currently selected. Removing focus outlines makes navigation impossible for keyboard users.',
+        remediation: 'Do not remove focus outlines with CSS (outline: none). If customizing focus styles, ensure they are clearly visible with sufficient contrast.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_SKIP_NAV',
+        requirement: 'Provide skip navigation link',
+        condition: 'Page lacks a skip-to-content link for keyboard users',
+        severity: 'low',
+        explanation: 'Skip navigation links allow keyboard users to bypass repetitive navigation and jump directly to main content.',
+        remediation: 'Add a "Skip to main content" link as the first focusable element on the page that jumps to the main content area.'
+      },
       
       // CalOPPA Rules
       {

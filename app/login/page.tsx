@@ -154,9 +154,9 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="password" className="label mb-0">Password</label>
-                <a href="#" className="text-sm text-sage-600 hover:text-sage-700">
+                <Link href="/forgot-password" className="text-sm text-sage-600 hover:text-sage-700">
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <input
                 id="password"
@@ -198,7 +198,7 @@ export default function LoginPage() {
           
           {/* Social Login */}
           <a
-            href="/api/auth/google"
+            href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/auth/google`}
             className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -212,9 +212,9 @@ export default function LoginPage() {
           
           <p className="mt-8 text-center text-xs text-slate-500">
             By signing in, you agree to our{' '}
-            <a href="#" className="underline hover:text-slate-700">Terms of Service</a>
+            <Link href="/terms" className="underline hover:text-slate-700">Terms of Service</Link>
             {' '}and{' '}
-            <a href="#" className="underline hover:text-slate-700">Privacy Policy</a>
+            <Link href="/privacy" className="underline hover:text-slate-700">Privacy Policy</Link>
           </p>
         </div>
       </div>

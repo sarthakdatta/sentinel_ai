@@ -97,6 +97,30 @@ export interface Report {
   disclaimer: string;
 }
 
+export interface Schedule {
+  id: string;
+  website_id: string;
+  frequency: 'daily' | 'weekly' | 'monthly';
+  day_of_week?: number;
+  day_of_month?: number;
+  time_of_day: string;
+  timezone: string;
+  enabled: boolean;
+  last_run_at?: string;
+  next_run_at?: string;
+  url?: string;
+  domain?: string;
+}
+
+export interface Website {
+  id: string;
+  url: string;
+  domain: string;
+  company_location?: string;
+  free_scan_used: boolean;
+  created_at: string;
+}
+
 class ApiClient {
   private token: string | null = null;
 
@@ -147,8 +171,13 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(error.error || 'Request failed');
+      const errorData = await response.json().catch(() => ({ error: 'Request failed' }));
+      // Create error with validation details attached
+      const error = new Error(errorData.error || 'Request failed') as Error & { errors?: Array<{field: string, message: string}> };
+      if (errorData.errors) {
+        error.errors = errorData.errors;
+      }
+      throw error;
     }
 
     return response.json();
@@ -267,13 +296,92 @@ class ApiClient {
 
   // PDF and Email
   getReportPdfUrl(scanId: string): string {
-    return `${this.baseUrl}/api/reports/${scanId}/pdf`;
+    return `${API_URL}/api/reports/${scanId}/pdf`;
   }
 
   async emailReport(scanId: string, email: string): Promise<{ success: boolean; message: string }> {
     return this.request(`/api/reports/${scanId}/email`, {
       method: 'POST',
       body: JSON.stringify({ email }),
+    });
+  }
+
+  // Schedules
+  async getSchedules(): Promise<{ schedules: Schedule[] }> {
+    return this.request('/api/schedules');
+  }
+
+  async getWebsiteSchedule(websiteId: string): Promise<{ schedule: Schedule | null }> {
+    return this.request(`/api/schedules/website/${websiteId}`);
+  }
+
+  async createSchedule(
+    websiteId: string,
+    frequency: 'daily' | 'weekly' | 'monthly',
+    options?: {
+      day_of_week?: number;
+      day_of_month?: number;
+      time_of_day?: string;
+      timezone?: string;
+    }
+  ): Promise<{ schedule: Schedule }> {
+    return this.request('/api/schedules', {
+      method: 'POST',
+      body: JSON.stringify({
+        website_id: websiteId,
+        frequency,
+        ...options,
+      }),
+    });
+  }
+
+  async updateSchedule(
+    scheduleId: string,
+    updates: {
+      frequency?: 'daily' | 'weekly' | 'monthly';
+      day_of_week?: number;
+      day_of_month?: number;
+      time_of_day?: string;
+      timezone?: string;
+    }
+  ): Promise<{ schedule: Schedule }> {
+    return this.request(`/api/schedules/${scheduleId}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+  }
+
+  async enableSchedule(scheduleId: string): Promise<{ schedule: Schedule }> {
+    return this.request(`/api/schedules/${scheduleId}/enable`, {
+      method: 'POST',
+    });
+  }
+
+  async disableSchedule(scheduleId: string): Promise<{ schedule: Schedule }> {
+    return this.request(`/api/schedules/${scheduleId}/disable`, {
+      method: 'POST',
+    });
+  }
+
+  async deleteSchedule(scheduleId: string): Promise<{ message: string }> {
+    return this.request(`/api/schedules/${scheduleId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Websites
+  async getWebsites(): Promise<{ websites: Website[] }> {
+    return this.request('/api/websites');
+  }
+
+  async getWebsite(websiteId: string): Promise<{ website: Website; scans: Scan[]; schedule: Schedule | null }> {
+    return this.request(`/api/websites/${websiteId}`);
+  }
+
+  // Retry scan
+  async retryScan(scanId: string): Promise<{ message: string; scan: { id: string; status: string } }> {
+    return this.request(`/api/scans/${scanId}/retry`, {
+      method: 'POST',
     });
   }
 }

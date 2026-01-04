@@ -116,9 +116,9 @@ router.get('/:scanId/pdf', authenticateToken, async (req, res) => {
   try {
     const { scanId } = req.params;
 
-    // Verify scan belongs to user
+    // Verify scan belongs to user and check status
     const scanResult = await pool.query(
-      `SELECT s.id FROM scans s WHERE s.id = $1 AND s.user_id = $2`,
+      `SELECT s.id, s.status FROM scans s WHERE s.id = $1 AND s.user_id = $2`,
       [scanId, req.user.id]
     );
 

@@ -213,6 +213,173 @@ class EmailService {
     };
     return colors[severity] || '#666';
   }
+
+  async sendPasswordResetEmail(email, resetToken) {
+    try {
+      const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
+      
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: email,
+        subject: 'Reset Your Sentinel.ai Password',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1a1a2e;">Password Reset Request</h2>
+            <p>Hello,</p>
+            <p>We received a request to reset your password for your Sentinel.ai account.</p>
+            
+            <p style="margin: 30px 0;">
+              <a href="${resetUrl}" 
+                 style="background-color: #4a7c59; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
+                Reset Password
+              </a>
+            </p>
+            
+            <p style="color: #666;">If the button above doesn't work, copy and paste this link into your browser:</p>
+            <p style="color: #4a7c59; word-break: break-all;">${resetUrl}</p>
+            
+            <p style="color: #666; margin-top: 30px;">
+              This link will expire in 1 hour for security reasons. If you didn't request a password reset, 
+              you can safely ignore this email - your password will remain unchanged.
+            </p>
+            
+            <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+              Best regards,<br>
+              The Sentinel.ai Team
+            </p>
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Password reset email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log('Password reset email would be sent to:', email);
+        console.log('Reset URL:', resetUrl);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send password reset email error:', error);
+      throw error;
+    }
+  }
+
+  async sendWelcomeEmail(email, name) {
+    try {
+      const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard`;
+      
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: email,
+        subject: 'Welcome to Sentinel.ai - Get Started with Your First Scan',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1a1a2e;">Welcome to Sentinel.ai! 🛡️</h2>
+            <p>Hello ${name || 'there'},</p>
+            <p>Thank you for signing up! You're now ready to start monitoring your website's legal and accessibility compliance.</p>
+            
+            <h3 style="color: #1a1a2e;">Getting Started</h3>
+            <ol>
+              <li><strong>Run your first scan</strong> - Enter your website URL to get a comprehensive compliance report</li>
+              <li><strong>Review findings</strong> - See which laws apply to your website and identify potential risks</li>
+              <li><strong>Fix issues</strong> - Follow our actionable remediation steps to improve compliance</li>
+              <li><strong>Set up monitoring</strong> - Schedule regular scans to stay on top of compliance (Pro plan)</li>
+            </ol>
+            
+            <p style="margin: 30px 0;">
+              <a href="${dashboardUrl}" 
+                 style="background-color: #4a7c59; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
+                Go to Dashboard
+              </a>
+            </p>
+            
+            <h3 style="color: #1a1a2e;">What We Check</h3>
+            <ul>
+              <li><strong>GDPR</strong> - Cookie consent, privacy policies, data rights</li>
+              <li><strong>ADA/WCAG</strong> - Accessibility for users with disabilities</li>
+              <li><strong>CalOPPA</strong> - California privacy requirements</li>
+              <li><strong>COPPA</strong> - Children's privacy protection</li>
+            </ul>
+            
+            <p style="color: #666; margin-top: 30px;">
+              Have questions? Reply to this email or visit our support center.
+            </p>
+            
+            <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+              Best regards,<br>
+              The Sentinel.ai Team
+            </p>
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Welcome email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log('Welcome email would be sent to:', email);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send welcome email error:', error);
+      // Don't throw - welcome email failure shouldn't block registration
+      return { success: false, error: error.message };
+    }
+  }
+
+  async sendEmailVerification(email, verificationToken) {
+    try {
+      const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+      
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: email,
+        subject: 'Verify Your Sentinel.ai Email Address',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #1a1a2e;">Verify Your Email Address</h2>
+            <p>Hello,</p>
+            <p>Thank you for signing up for Sentinel.ai! Please verify your email address to complete your registration.</p>
+            
+            <p style="margin: 30px 0;">
+              <a href="${verifyUrl}" 
+                 style="background-color: #4a7c59; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600;">
+                Verify Email Address
+              </a>
+            </p>
+            
+            <p style="color: #666;">If the button above doesn't work, copy and paste this link into your browser:</p>
+            <p style="color: #4a7c59; word-break: break-all;">${verifyUrl}</p>
+            
+            <p style="color: #666; margin-top: 30px;">
+              This link will expire in 24 hours. If you didn't create an account, you can safely ignore this email.
+            </p>
+            
+            <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
+              Best regards,<br>
+              The Sentinel.ai Team
+            </p>
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Verification email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log('Verification email would be sent to:', email);
+        console.log('Verify URL:', verifyUrl);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send verification email error:', error);
+      throw error;
+    }
+  }
 }
 
 module.exports = new EmailService();

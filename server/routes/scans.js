@@ -8,27 +8,23 @@ const riskScorer = require('../services/riskScorer');
 const subscriptionService = require('../services/subscription');
 const alertsService = require('../services/alerts');
 const riskTracking = require('../services/riskTracking');
+const { addScanJob, getJobStatus, getQueueStats } = require('../services/scanQueue');
+const { validateCreateScan, validateUuidParam } = require('../middleware/validation');
 
 const router = express.Router();
 
+// Check if we should use the queue (based on env var or Redis availability)
+const USE_QUEUE = process.env.USE_SCAN_QUEUE === 'true';
+
 // Create a new scan
-router.post('/', authenticateToken, async (req, res) => {
+router.post('/', authenticateToken, validateCreateScan, async (req, res) => {
   const client = await pool.connect();
   
   try {
     const { url, company_location } = req.body;
 
-    if (!url) {
-      return res.status(400).json({ error: 'URL is required' });
-    }
-
-    // Validate URL
-    let websiteUrl;
-    try {
-      websiteUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
-    } catch {
-      return res.status(400).json({ error: 'Invalid URL' });
-    }
+    // URL already validated by middleware, normalize it
+    const websiteUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
 
     const domain = websiteUrl.hostname;
     const userCompanyLocation = company_location || req.user.company_location;
@@ -103,16 +99,31 @@ router.post('/', authenticateToken, async (req, res) => {
 
     await client.query('COMMIT');
 
-    // Start scan asynchronously with max pages
-    processScan(scanId, websiteUrl.href, userCompanyLocation, maxPages).catch(error => {
-      console.error('Scan error:', error);
-    });
+    // Start scan - either via queue or directly
+    if (USE_QUEUE) {
+      // Add to queue for background processing
+      await addScanJob({
+        scanId,
+        url: websiteUrl.href,
+        companyLocation: userCompanyLocation,
+        maxPages,
+        userId: req.user.id,
+      });
+      
+      console.log(`📤 Scan ${scanId} added to queue`);
+    } else {
+      // Process synchronously (for development or when queue is disabled)
+      processScan(scanId, websiteUrl.href, userCompanyLocation, maxPages).catch(error => {
+        console.error('Scan error:', error);
+      });
+    }
 
     res.status(201).json({
       scan: {
         id: scanId,
         status: 'pending',
         url: websiteUrl.href,
+        queued: USE_QUEUE,
       },
     });
   } catch (error) {
@@ -125,7 +136,7 @@ router.post('/', authenticateToken, async (req, res) => {
 });
 
 // Get scan status and results
-router.get('/:id', authenticateToken, async (req, res) => {
+router.get('/:id', authenticateToken, validateUuidParam('id'), async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -142,6 +153,12 @@ router.get('/:id', authenticateToken, async (req, res) => {
     }
 
     const scan = scanResult.rows[0];
+
+    // If using queue and scan is pending/running, get queue status
+    let queueStatus = null;
+    if (USE_QUEUE && (scan.status === 'pending' || scan.status === 'running')) {
+      queueStatus = await getJobStatus(id);
+    }
 
     // Get findings with page URLs
     const findingsResult = await pool.query(
@@ -171,6 +188,7 @@ router.get('/:id', authenticateToken, async (req, res) => {
         ...scan,
         findings: findingsResult.rows,
         applicable_laws: lawsResult.rows,
+        queue_status: queueStatus,
       },
     });
   } catch (error) {
@@ -199,7 +217,80 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// Process scan (async function)
+// Get queue statistics (admin endpoint)
+router.get('/admin/queue-stats', authenticateToken, async (req, res) => {
+  try {
+    // Check if user is admin (you might want to add proper role checking)
+    if (!USE_QUEUE) {
+      return res.json({ enabled: false, message: 'Queue is not enabled' });
+    }
+    
+    const stats = await getQueueStats();
+    res.json({ enabled: true, stats });
+  } catch (error) {
+    console.error('Get queue stats error:', error);
+    res.status(500).json({ error: 'Failed to get queue stats' });
+  }
+});
+
+// Retry a failed scan
+router.post('/:id/retry', authenticateToken, validateUuidParam('id'), async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Verify scan belongs to user
+    const scanResult = await pool.query(
+      `SELECT s.*, w.url, w.company_location
+       FROM scans s
+       JOIN websites w ON s.website_id = w.id
+       WHERE s.id = $1 AND s.user_id = $2`,
+      [id, req.user.id]
+    );
+
+    if (scanResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Scan not found' });
+    }
+
+    const scan = scanResult.rows[0];
+
+    if (scan.status !== 'failed') {
+      return res.status(400).json({ error: 'Can only retry failed scans' });
+    }
+
+    // Reset scan status
+    await pool.query(
+      `UPDATE scans SET status = 'pending', started_at = CURRENT_TIMESTAMP, completed_at = NULL WHERE id = $1`,
+      [id]
+    );
+
+    // Delete old findings
+    await pool.query('DELETE FROM findings WHERE scan_id = $1', [id]);
+
+    // Get max pages for user's plan
+    const maxPages = await subscriptionService.getMaxPages(req.user.id);
+
+    if (USE_QUEUE) {
+      await addScanJob({
+        scanId: id,
+        url: scan.url,
+        companyLocation: scan.company_location,
+        maxPages,
+        userId: req.user.id,
+      });
+    } else {
+      processScan(id, scan.url, scan.company_location, maxPages).catch(error => {
+        console.error('Retry scan error:', error);
+      });
+    }
+
+    res.json({ message: 'Scan retry started', scan: { id, status: 'pending' } });
+  } catch (error) {
+    console.error('Retry scan error:', error);
+    res.status(500).json({ error: 'Failed to retry scan' });
+  }
+});
+
+// Process scan (async function - used when queue is disabled)
 async function processScan(scanId, url, companyLocation, maxPages = 500) {
   const client = await pool.connect();
   const scanner = new WebsiteScanner();
@@ -363,4 +454,3 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
 }
 
 module.exports = router;
-

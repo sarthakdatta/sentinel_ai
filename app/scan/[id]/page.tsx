@@ -122,6 +122,13 @@ function RiskGauge({ score, level }: { score: number; level: string }) {
   );
 }
 
+// PDF Download Icon
+const DownloadIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+  </svg>
+);
+
 export default function ScanPage() {
   const router = useRouter();
   const params = useParams();
@@ -134,6 +141,8 @@ export default function ScanPage() {
   const [polling, setPolling] = useState(false);
   const [reportLoading, setReportLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scanStartTime, setScanStartTime] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState(0);
 
   useEffect(() => {
     loadScan();
@@ -149,34 +158,57 @@ export default function ScanPage() {
     }
   };
 
+  // Timer for estimated time during scanning
+  useEffect(() => {
+    if (scan?.status === 'pending' || scan?.status === 'running') {
+      if (!scanStartTime) {
+        setScanStartTime(Date.now());
+      }
+      const timer = setInterval(() => {
+        setElapsedTime(Math.floor((Date.now() - (scanStartTime || Date.now())) / 1000));
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [scan?.status, scanStartTime]);
+
   useEffect(() => {
     if (scan?.status === 'pending' || scan?.status === 'running') {
       setPolling(true);
+      // Poll more frequently (every 1.5 seconds) for faster UI updates
       const interval = setInterval(() => {
-        loadScan();
-      }, 3000);
+        loadScan(true); // Pass true to indicate this is a poll
+      }, 1500);
 
       return () => {
         clearInterval(interval);
         setPolling(false);
       };
-    } else if (scan?.status === 'completed') {
+    } else if (scan?.status === 'completed' && !report && !reportLoading) {
       loadReport();
     }
   }, [scan?.status]);
 
-  const loadScan = async () => {
+  const loadScan = async (isPoll = false) => {
     try {
-      setError(null);
+      // Only clear error on non-poll requests to avoid flickering
+      if (!isPoll) {
+        setError(null);
+      }
       const data = await api.getScan(scanId);
       setScan(data.scan);
       
-      if (data.scan.status === 'completed' && !report) {
+      // Clear any previous errors on successful load
+      if (error) setError(null);
+      
+      if (data.scan.status === 'completed' && !report && !reportLoading) {
         loadReport();
       }
     } catch (error: any) {
       console.error('Failed to load scan:', error);
-      setError(error.message || 'Failed to load scan');
+      // Only show error if this is NOT a poll during scanning, or if scan is not in progress
+      if (!isPoll || (scan && scan.status !== 'pending' && scan.status !== 'running')) {
+        setError(error.message || 'Failed to load scan');
+      }
     } finally {
       setLoading(false);
     }
@@ -185,14 +217,44 @@ export default function ScanPage() {
   const loadReport = async () => {
     try {
       setReportLoading(true);
-      setError(null);
       const data = await api.getReport(scanId);
       setReport(data.report);
+      // Clear any errors on success
+      setError(null);
     } catch (error: any) {
       console.error('Failed to load report:', error);
-      setError(error.message || 'Failed to load report');
+      // Only set error if scan is completed (not during polling transition)
+      if (scan?.status === 'completed') {
+        setError(error.message || 'Failed to load report');
+      }
     } finally {
       setReportLoading(false);
+    }
+  };
+
+  // Estimate remaining time based on elapsed time (assume ~60-120 seconds for most scans)
+  const getEstimatedTimeRemaining = () => {
+    const estimatedTotal = 90; // seconds estimate
+    const remaining = Math.max(0, estimatedTotal - elapsedTime);
+    if (remaining === 0) return 'Almost done...';
+    if (remaining < 60) return `~${remaining} seconds remaining`;
+    const mins = Math.ceil(remaining / 60);
+    return `~${mins} minute${mins > 1 ? 's' : ''} remaining`;
+  };
+
+  const handleDownloadPDF = async () => {
+    try {
+      const token = api.getToken();
+      if (!token) {
+        alert('Please log in again to download the PDF');
+        return;
+      }
+      const pdfUrl = api.getReportPdfUrl(scanId);
+      // Open PDF in new tab with auth (will trigger download due to Content-Disposition header)
+      window.open(`${pdfUrl}?token=${encodeURIComponent(token)}`, '_blank');
+    } catch (error) {
+      console.error('Failed to download PDF:', error);
+      alert('Failed to download PDF. Please try again.');
     }
   };
 
@@ -286,8 +348,8 @@ export default function ScanPage() {
 
         {/* Scanning State */}
         {isScanning && (
-          <div className="card p-12 text-center animate-pulse">
-            <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-sage-100 flex items-center justify-center">
+          <div className="card p-12 text-center">
+            <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-sage-100 flex items-center justify-center animate-pulse">
               <LoadingSpinner className="w-8 h-8 text-sage-600" />
             </div>
             <h2 className="font-display text-xl text-slate-900 mb-2">
@@ -296,8 +358,24 @@ export default function ScanPage() {
             <p className="text-slate-600 mb-4">
               We're checking cookies, forms, accessibility, and more
             </p>
+            
+            {/* Progress indicator */}
+            <div className="max-w-xs mx-auto mb-4">
+              <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-sage-500 transition-all duration-1000 ease-out"
+                  style={{ width: `${Math.min(95, (elapsedTime / 90) * 100)}%` }}
+                />
+              </div>
+            </div>
+            
+            {/* Time estimate */}
+            <p className="text-sm font-medium text-sage-600 mb-2">
+              {getEstimatedTimeRemaining()}
+            </p>
+            
             {polling && (
-              <p className="text-sm text-slate-400">This page updates automatically</p>
+              <p className="text-xs text-slate-400">This page updates automatically</p>
             )}
           </div>
         )}
@@ -320,8 +398,8 @@ export default function ScanPage() {
           </div>
         )}
 
-        {/* Error State */}
-        {error && (
+        {/* Error State - Only show when scan is not in progress */}
+        {error && !isScanning && (
           <div className="card p-6 border-amber-200 bg-amber-50 mb-6">
             <div className="flex items-start gap-4">
               <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
@@ -333,7 +411,7 @@ export default function ScanPage() {
                 <h3 className="font-medium text-amber-900">Something went wrong</h3>
                 <p className="text-amber-700 text-sm">{error}</p>
                 <button
-                  onClick={() => scan?.status === 'completed' ? loadReport() : loadScan()}
+                  onClick={() => scan?.status === 'completed' ? loadReport() : loadScan(false)}
                   className="mt-3 text-sm font-medium text-amber-700 hover:text-amber-800 underline"
                 >
                   Try again
@@ -355,6 +433,19 @@ export default function ScanPage() {
         {/* Completed - Show Results */}
         {scan.status === 'completed' && !reportLoading && (
           <div className="space-y-8">
+            {/* PDF Download for Pro/Agency users */}
+            {(subscription?.plan === 'pro' || subscription?.plan === 'agency' || subscription?.plan === 'enterprise') && (
+              <div className="flex justify-end">
+                <button
+                  onClick={handleDownloadPDF}
+                  className="btn-outline inline-flex items-center gap-2"
+                >
+                  <DownloadIcon />
+                  Download PDF Report
+                </button>
+              </div>
+            )}
+
             {/* Executive Summary */}
             <div className="card p-8">
               <h2 className="font-display text-xl text-slate-900 mb-6">Executive Summary</h2>

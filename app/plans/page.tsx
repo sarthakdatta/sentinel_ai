@@ -125,10 +125,10 @@ function PlansContent() {
     { key: 'scans', label: 'Scans per month' },
     { key: 'pages', label: 'Pages per scan' },
     { key: 'websites', label: 'Websites' },
-    { key: 'ada', label: 'ADA/Accessibility scan' },
+    { key: 'ada', label: 'ADA risk detection' },
     { key: 'privacy', label: 'Privacy risk detection' },
     { key: 'alerts', label: 'Email alerts' },
-    { key: 'exports', label: 'PDF exports' },
+    { key: 'exports', label: 'PDF reports' },
     { key: 'support', label: 'Priority support' },
   ];
 
@@ -279,50 +279,95 @@ function PlansContent() {
                         /month
                       </span>
                     </div>
-                    {billingInterval === 'annual' && savings && savings > 0 && (
+                    {billingInterval === 'annual' && plan.price.annual && (
                       <p className={`text-sm mt-1 ${isPro ? 'text-sage-400' : 'text-sage-600'}`}>
-                        ${price}/year · Save ${savings}
+                        Billed ${plan.price.annual.toFixed(2)}/year
+                        {savings && savings > 0 && (
+                          <span className="ml-1">· Save ${savings.toFixed(2)}</span>
+                        )}
+                      </p>
+                    )}
+                    {billingInterval === 'monthly' && (
+                      <p className={`text-sm mt-1 ${isPro ? 'text-slate-500' : 'text-slate-400'}`}>
+                        Billed monthly
                       </p>
                     )}
                   </div>
 
                   <ul className="space-y-3 mb-8">
+                    {/* Scans per month - always shown */}
                     <li className="flex items-center gap-3">
                       <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
                       <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
                         {plan.features.scansPerMonth === -1 ? 'Unlimited' : plan.features.scansPerMonth} scans/month
                       </span>
                     </li>
+                    
+                    {/* Pages per scan - always shown */}
                     <li className="flex items-center gap-3">
                       <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
                       <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
                         {plan.features.maxPagesPerScan === -1 ? 'Unlimited' : `Up to ${plan.features.maxPagesPerScan}`} pages
                       </span>
                     </li>
-                    {plan.features.privacyScan && (
-                      <li className="flex items-center gap-3">
+
+                    {/* ADA/Accessibility - always included for all paid plans */}
+                    <li className="flex items-center gap-3">
+                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
+                      <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
+                        ADA risk detection
+                      </span>
+                    </li>
+
+                    {/* Privacy risk detection - check or X */}
+                    <li className="flex items-center gap-3">
+                      {plan.features.privacyScan ? (
                         <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                        <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                          Privacy risk detection
-                        </span>
-                      </li>
-                    )}
-                    {plan.features.alerts && (
-                      <li className="flex items-center gap-3">
+                      ) : (
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                      )}
+                      <span className={`text-sm ${
+                        plan.features.privacyScan 
+                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
+                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                      }`}>
+                        Privacy risk detection
+                      </span>
+                    </li>
+
+                    {/* Email alerts - check or X */}
+                    <li className="flex items-center gap-3">
+                      {plan.features.alerts ? (
                         <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                        <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                          Email alerts
-                        </span>
-                      </li>
-                    )}
-                    {plan.features.exports && (
-                      <li className="flex items-center gap-3">
+                      ) : (
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                      )}
+                      <span className={`text-sm ${
+                        plan.features.alerts 
+                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
+                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                      }`}>
+                        Email alerts
+                      </span>
+                    </li>
+
+                    {/* PDF exports - check or X */}
+                    <li className="flex items-center gap-3">
+                      {plan.features.exports ? (
                         <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                        <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                          PDF reports
-                        </span>
-                      </li>
-                    )}
+                      ) : (
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                      )}
+                      <span className={`text-sm ${
+                        plan.features.exports 
+                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
+                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                      }`}>
+                        PDF reports
+                      </span>
+                    </li>
+
+                    {/* Multiple websites - only show if plan has more than 1 */}
                     {plan.features.maxWebsites > 1 && (
                       <li className="flex items-center gap-3">
                         <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
