@@ -1,0 +1,366 @@
+const express = require('express');
+const pool = require('../db/connection');
+const { authenticateToken } = require('../middleware/auth');
+const WebsiteScanner = require('../services/scanner');
+const jurisdictionService = require('../services/jurisdiction');
+const ruleEngine = require('../services/ruleEngine');
+const riskScorer = require('../services/riskScorer');
+const subscriptionService = require('../services/subscription');
+const alertsService = require('../services/alerts');
+const riskTracking = require('../services/riskTracking');
+
+const router = express.Router();
+
+// Create a new scan
+router.post('/', authenticateToken, async (req, res) => {
+  const client = await pool.connect();
+  
+  try {
+    const { url, company_location } = req.body;
+
+    if (!url) {
+      return res.status(400).json({ error: 'URL is required' });
+    }
+
+    // Validate URL
+    let websiteUrl;
+    try {
+      websiteUrl = new URL(url.startsWith('http') ? url : `https://${url}`);
+    } catch {
+      return res.status(400).json({ error: 'Invalid URL' });
+    }
+
+    const domain = websiteUrl.hostname;
+    const userCompanyLocation = company_location || req.user.company_location;
+
+    await client.query('BEGIN');
+
+    // Check or create website
+    let websiteResult = await client.query(
+      'SELECT id, free_scan_used FROM websites WHERE user_id = $1 AND domain = $2',
+      [req.user.id, domain]
+    );
+
+    let websiteId;
+    let freeScanUsed = false;
+    if (websiteResult.rows.length === 0) {
+      const newWebsite = await client.query(
+        'INSERT INTO websites (user_id, url, domain, company_location) VALUES ($1, $2, $3, $4) RETURNING id',
+        [req.user.id, websiteUrl.href, domain, userCompanyLocation]
+      );
+      websiteId = newWebsite.rows[0].id;
+      freeScanUsed = false;
+    } else {
+      websiteId = websiteResult.rows[0].id;
+      freeScanUsed = websiteResult.rows[0].free_scan_used || false;
+    }
+
+    // Check subscription limits and quotas
+    const canScan = await subscriptionService.canCreateScan(req.user.id, websiteId);
+    if (!canScan.allowed) {
+      await client.query('ROLLBACK');
+      return res.status(403).json({ 
+        error: canScan.message || 'Scan limit reached',
+        reason: canScan.reason,
+        limit: canScan.limit,
+        current: canScan.current,
+      });
+    }
+
+    // Get max pages for user's plan
+    const maxPages = await subscriptionService.getMaxPages(req.user.id);
+
+    // Create scan record
+    const scanResult = await client.query(
+      `INSERT INTO scans (website_id, user_id, status, started_at) 
+       VALUES ($1, $2, 'pending', CURRENT_TIMESTAMP) 
+       RETURNING id`,
+      [websiteId, req.user.id]
+    );
+
+    const scanId = scanResult.rows[0].id;
+
+    // Mark free scan as used if applicable
+    const subscription = await subscriptionService.getUserPlan(req.user.id);
+    if (subscription.plan === 'free' && !freeScanUsed) {
+      await client.query(
+        'UPDATE websites SET free_scan_used = TRUE WHERE id = $1',
+        [websiteId]
+      );
+    }
+
+    // Increment scan quota (using same client/transaction)
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    await client.query(
+      `INSERT INTO scan_quotas (user_id, website_id, year, month, scans_count)
+       VALUES ($1, $2, $3, $4, 1)
+       ON CONFLICT (user_id, website_id, year, month)
+       DO UPDATE SET scans_count = scan_quotas.scans_count + 1`,
+      [req.user.id, websiteId, year, month]
+    );
+
+    await client.query('COMMIT');
+
+    // Start scan asynchronously with max pages
+    processScan(scanId, websiteUrl.href, userCompanyLocation, maxPages).catch(error => {
+      console.error('Scan error:', error);
+    });
+
+    res.status(201).json({
+      scan: {
+        id: scanId,
+        status: 'pending',
+        url: websiteUrl.href,
+      },
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Create scan error:', error);
+    res.status(500).json({ error: 'Failed to create scan' });
+  } finally {
+    client.release();
+  }
+});
+
+// Get scan status and results
+router.get('/:id', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const scanResult = await pool.query(
+      `SELECT s.*, w.url, w.domain, w.company_location
+       FROM scans s
+       JOIN websites w ON s.website_id = w.id
+       WHERE s.id = $1 AND s.user_id = $2`,
+      [id, req.user.id]
+    );
+
+    if (scanResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Scan not found' });
+    }
+
+    const scan = scanResult.rows[0];
+
+    // Get findings with page URLs
+    const findingsResult = await pool.query(
+      `SELECT f.*, r.code as rule_code, r.requirement_description, l.code as law_code, l.name as law_name
+       FROM findings f
+       JOIN rules r ON f.rule_id = r.id
+       JOIN laws l ON f.law_id = l.id
+       WHERE f.scan_id = $1
+       ORDER BY 
+         CASE f.severity WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+         f.page_url,
+         f.created_at DESC`,
+      [id]
+    );
+
+    // Get applicable laws
+    const lawsResult = await pool.query(
+      `SELECT DISTINCT l.*
+       FROM findings f
+       JOIN laws l ON f.law_id = l.id
+       WHERE f.scan_id = $1`,
+      [id]
+    );
+
+    res.json({
+      scan: {
+        ...scan,
+        findings: findingsResult.rows,
+        applicable_laws: lawsResult.rows,
+      },
+    });
+  } catch (error) {
+    console.error('Get scan error:', error);
+    res.status(500).json({ error: 'Failed to get scan' });
+  }
+});
+
+// List user's scans
+router.get('/', authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT s.id, s.status, s.risk_score, s.risk_level, s.created_at, s.completed_at, w.url, w.domain
+       FROM scans s
+       JOIN websites w ON s.website_id = w.id
+       WHERE s.user_id = $1
+       ORDER BY s.created_at DESC
+       LIMIT 50`,
+      [req.user.id]
+    );
+
+    res.json({ scans: result.rows });
+  } catch (error) {
+    console.error('List scans error:', error);
+    res.status(500).json({ error: 'Failed to list scans' });
+  }
+});
+
+// Process scan (async function)
+async function processScan(scanId, url, companyLocation, maxPages = 500) {
+  const client = await pool.connect();
+  const scanner = new WebsiteScanner();
+
+  try {
+    await client.query('UPDATE scans SET status = $1 WHERE id = $2', ['running', scanId]);
+
+    // Get website and user info
+    const scanInfo = await client.query(
+      `SELECT s.website_id, s.user_id, w.baseline_scan_id, w.baseline_hash
+       FROM scans s
+       JOIN websites w ON s.website_id = w.id
+       WHERE s.id = $1`,
+      [scanId]
+    );
+
+    if (scanInfo.rows.length === 0) {
+      throw new Error('Scan not found');
+    }
+
+    const { website_id, user_id, baseline_scan_id, baseline_hash } = scanInfo.rows[0];
+
+    // Step 1: Crawl website (with plan limits)
+    const scanData = await scanner.crawl(url, { maxPages });
+
+    // Step 2: Determine jurisdictions
+    const jurisdictionResult = await jurisdictionService.determineJurisdictions(scanData, companyLocation);
+    const applicableLaws = await jurisdictionService.getApplicableLaws(jurisdictionResult.jurisdictions);
+
+    // Step 3: Evaluate rules (filter by plan if needed)
+    const subscription = await subscriptionService.getUserPlan(user_id);
+    let findings = await ruleEngine.evaluateRules(scanData, applicableLaws);
+    
+    // Free and Basic plans: ADA only, filter out privacy findings
+    if (subscription.plan === 'free' || subscription.plan === 'basic') {
+      findings = findings.filter(f => f.finding_type === 'accessibility');
+    }
+
+    // Step 4: Calculate risk score
+    const riskScore = riskScorer.calculateRiskScore(findings);
+    const riskLevel = riskScorer.getRiskLevel(riskScore);
+
+    await client.query('BEGIN');
+
+    // Generate baseline hash for change detection
+    const newBaselineHash = riskTracking.generateBaselineHash(scanData);
+    const hashComparison = riskTracking.compareBaselines(baseline_hash, newBaselineHash);
+
+    // Update scan
+    await client.query(
+      `UPDATE scans 
+       SET status = $1, risk_score = $2, risk_level = $3, 
+           applicable_laws = $4, scan_data = $5, completed_at = CURRENT_TIMESTAMP
+       WHERE id = $6`,
+      [
+        'completed',
+        riskScore,
+        riskLevel,
+        JSON.stringify(applicableLaws.map(l => l.code)),
+        JSON.stringify(scanData),
+        scanId,
+      ]
+    );
+
+    // Save findings (now can be array of findings)
+    const allFindings = Array.isArray(findings) ? findings : [findings];
+    for (const finding of allFindings) {
+      if (!finding) continue;
+      await client.query(
+        `INSERT INTO findings (scan_id, rule_id, law_id, severity, finding_type, description, evidence, remediation, page_url)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          scanId,
+          finding.rule_id,
+          finding.law_id,
+          finding.severity,
+          finding.finding_type,
+          finding.description,
+          JSON.stringify(finding.evidence || {}),
+          finding.remediation,
+          finding.page_url || null,
+        ]
+      );
+    }
+
+    // Update website with jurisdictions and baseline
+    await client.query(
+      `UPDATE websites 
+       SET applicable_jurisdictions = $1,
+           baseline_hash = $2,
+           baseline_scan_id = CASE WHEN baseline_scan_id IS NULL THEN $3 ELSE baseline_scan_id END
+       WHERE id = $4`,
+      [
+        JSON.stringify(jurisdictionResult.jurisdictions),
+        JSON.stringify(newBaselineHash),
+        scanId,
+        website_id,
+      ]
+    );
+
+    // Record risk score in history
+    await riskTracking.recordRiskScore(website_id, scanId, riskScore, riskLevel, findings.length);
+
+    // Get previous risk score for comparison
+    const previousScan = baseline_scan_id ? await client.query(
+      'SELECT risk_score, risk_level FROM scans WHERE id = $1',
+      [baseline_scan_id]
+    ) : { rows: [] };
+
+    // Create alerts if risk increased or new violations
+    if (previousScan.rows.length > 0) {
+      const prevScore = previousScan.rows[0].risk_score;
+      const prevLevel = previousScan.rows[0].risk_level;
+
+      if (riskScore > prevScore) {
+        await alertsService.createRiskIncreaseAlert(
+          user_id,
+          website_id,
+          scanId,
+          prevScore,
+          riskScore,
+          prevLevel,
+          riskLevel
+        );
+      }
+
+      // Check for new violations
+      const newHighSeverity = findings.filter(f => f.severity === 'high').length;
+      const prevHighSeverity = await client.query(
+        `SELECT COUNT(*) as count FROM findings WHERE scan_id = $1 AND severity = 'high'`,
+        [baseline_scan_id]
+      );
+      const prevHighCount = prevHighSeverity.rows[0]?.count || 0;
+
+      if (newHighSeverity > prevHighCount) {
+        await alertsService.createNewViolationAlert(
+          user_id,
+          website_id,
+          scanId,
+          'high',
+          newHighSeverity - prevHighCount
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+
+    console.log(`✅ Scan ${scanId} completed: ${findings.length} findings, risk score: ${riskScore}, changed: ${hashComparison.changed}`);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error(`❌ Scan ${scanId} failed:`, error);
+    
+    await client.query(
+      'UPDATE scans SET status = $1, completed_at = CURRENT_TIMESTAMP WHERE id = $2',
+      ['failed', scanId]
+    );
+  } finally {
+    scanner.close();
+    client.release();
+  }
+}
+
+module.exports = router;
+

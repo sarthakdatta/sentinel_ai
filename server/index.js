@@ -1,0 +1,132 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const passport = require('passport');
+const session = require('express-session');
+require('dotenv').config();
+
+const authRoutes = require('./routes/auth');
+const scanRoutes = require('./routes/scans');
+const reportRoutes = require('./routes/reports');
+const stripeRoutes = require('./routes/stripe');
+const alertsRoutes = require('./routes/alerts');
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Middleware
+app.use(helmet());
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    const allowedOrigins = [
+      process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ];
+    
+    if (allowedOrigins.includes(origin) || process.env.NODE_ENV === 'development') {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+}));
+
+// Session middleware for OAuth (if using sessions)
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'your-secret-key-change-in-production',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { secure: process.env.NODE_ENV === 'production' }
+}));
+
+// Initialize Passport
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Apply raw body parser for Stripe webhook (must be before JSON parser)
+app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
+
+// Apply JSON parsing middleware for all other routes
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+});
+app.use('/api/', limiter);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Root route
+app.get('/', (req, res) => {
+  res.json({ 
+    message: 'Sentinel.ai API',
+    version: '1.0.0',
+    endpoints: {
+      health: '/health',
+      auth: '/api/auth',
+      scans: '/api/scans',
+      reports: '/api/reports',
+      stripe: '/api/stripe'
+    }
+  });
+});
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/scans', scanRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/stripe', stripeRoutes);
+app.use('/api/alerts', alertsRoutes);
+
+// Error handling
+app.use((err, req, res, next) => {
+  console.error('Error:', err);
+  res.status(err.status || 500).json({
+    error: err.message || 'Internal server error',
+  });
+});
+
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ 
+    error: 'Route not found',
+    path: req.path,
+    method: req.method,
+    availableRoutes: {
+      health: 'GET /health',
+      root: 'GET /',
+      auth: {
+        register: 'POST /api/auth/register',
+        login: 'POST /api/auth/login',
+        me: 'GET /api/auth/me'
+      },
+      scans: {
+        create: 'POST /api/scans',
+        list: 'GET /api/scans',
+        get: 'GET /api/scans/:id'
+      },
+      reports: {
+        get: 'GET /api/reports/:scanId'
+      }
+    }
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
+
+module.exports = app;
+

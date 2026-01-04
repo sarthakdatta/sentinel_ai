@@ -1,0 +1,576 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import Link from 'next/link';
+import { api, Finding } from '@/lib/api';
+
+// Icons
+const ShieldIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+  </svg>
+);
+
+const ArrowLeftIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+  </svg>
+);
+
+const LoadingSpinner = ({ className = "w-5 h-5" }: { className?: string }) => (
+  <svg className={`animate-spin ${className}`} fill="none" viewBox="0 0 24 24">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+  </svg>
+);
+
+// Paywall Lock Component
+function PaywallLock({ children, title, description }: { children: React.ReactNode; title: string; description?: string }) {
+  const router = useRouter();
+
+  return (
+    <div className="relative">
+      {/* Blurred Content */}
+      <div className="blur-md select-none pointer-events-none opacity-50">
+        {children}
+      </div>
+      
+      {/* Overlay with Lock */}
+      <div
+        onClick={() => router.push('/plans')}
+        className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-2xl cursor-pointer flex flex-col items-center justify-center hover:bg-white/90 transition z-10"
+      >
+        <div className="text-center p-8 max-w-md">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+            <LockIcon />
+          </div>
+          <h3 className="font-display text-xl text-slate-900 mb-2">{title}</h3>
+          {description && (
+            <p className="text-slate-600 mb-4 text-sm">{description}</p>
+          )}
+          <p className="text-sm text-slate-500 mb-6">
+            Upgrade to view detailed findings and remediation steps
+          </p>
+          <button className="btn-primary">
+            Upgrade to Unlock
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Risk Score Gauge
+function RiskGauge({ score, level }: { score: number; level: string }) {
+  const getColor = () => {
+    switch (level) {
+      case 'low': return { bg: 'bg-emerald-500', text: 'text-emerald-600' };
+      case 'moderate': return { bg: 'bg-amber-500', text: 'text-amber-600' };
+      case 'high': return { bg: 'bg-red-500', text: 'text-red-600' };
+      default: return { bg: 'bg-slate-400', text: 'text-slate-600' };
+    }
+  };
+  
+  const colors = getColor();
+  const percentage = Math.min(score / 30 * 100, 100); // Assuming max score of 30
+
+  return (
+    <div className="text-center">
+      <div className="relative w-32 h-32 mx-auto mb-4">
+        {/* Background circle */}
+        <svg className="w-full h-full transform -rotate-90">
+          <circle
+            cx="64"
+            cy="64"
+            r="56"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth="12"
+          />
+          <circle
+            cx="64"
+            cy="64"
+            r="56"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="12"
+            strokeDasharray={`${percentage * 3.51} 351`}
+            className={colors.text}
+            strokeLinecap="round"
+          />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className={`font-display text-4xl ${colors.text}`}>{score}</span>
+        </div>
+      </div>
+      <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border ${
+        level === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+        level === 'moderate' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+        'bg-red-50 text-red-700 border-red-200'
+      }`}>
+        <span className={`w-2 h-2 rounded-full ${colors.bg}`} />
+        {level.charAt(0).toUpperCase() + level.slice(1)} Risk
+      </div>
+    </div>
+  );
+}
+
+export default function ScanPage() {
+  const router = useRouter();
+  const params = useParams();
+  const scanId = params.id as string;
+
+  const [scan, setScan] = useState<any>(null);
+  const [report, setReport] = useState<any>(null);
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [polling, setPolling] = useState(false);
+  const [reportLoading, setReportLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadScan();
+    loadSubscription();
+  }, [scanId]);
+
+  const loadSubscription = async () => {
+    try {
+      const data = await api.getSubscription();
+      setSubscription(data.subscription);
+    } catch (error) {
+      setSubscription({ plan: 'free' });
+    }
+  };
+
+  useEffect(() => {
+    if (scan?.status === 'pending' || scan?.status === 'running') {
+      setPolling(true);
+      const interval = setInterval(() => {
+        loadScan();
+      }, 3000);
+
+      return () => {
+        clearInterval(interval);
+        setPolling(false);
+      };
+    } else if (scan?.status === 'completed') {
+      loadReport();
+    }
+  }, [scan?.status]);
+
+  const loadScan = async () => {
+    try {
+      setError(null);
+      const data = await api.getScan(scanId);
+      setScan(data.scan);
+      
+      if (data.scan.status === 'completed' && !report) {
+        loadReport();
+      }
+    } catch (error: any) {
+      console.error('Failed to load scan:', error);
+      setError(error.message || 'Failed to load scan');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadReport = async () => {
+    try {
+      setReportLoading(true);
+      setError(null);
+      const data = await api.getReport(scanId);
+      setReport(data.report);
+    } catch (error: any) {
+      console.error('Failed to load report:', error);
+      setError(error.message || 'Failed to load report');
+    } finally {
+      setReportLoading(false);
+    }
+  };
+
+  const getSeverityStyles = (severity: string) => {
+    switch (severity) {
+      case 'high': return 'border-l-red-500 bg-red-50';
+      case 'medium': return 'border-l-amber-500 bg-amber-50';
+      default: return 'border-l-blue-500 bg-blue-50';
+    }
+  };
+
+  const getSeverityBadge = (severity: string) => {
+    switch (severity) {
+      case 'high': return 'badge-danger';
+      case 'medium': return 'badge-warning';
+      default: return 'badge-info';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-slate-600">
+          <LoadingSpinner />
+          <span>Loading scan...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!scan) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="font-display text-xl text-slate-900 mb-2">Scan not found</h2>
+          <Link href="/dashboard" className="link">Return to dashboard</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isScanning = scan.status === 'pending' || scan.status === 'running';
+  const isFreeUser = subscription?.plan === 'free';
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* Navigation */}
+      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div className="container-wide">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-4">
+              <Link
+                href="/dashboard"
+                className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <ArrowLeftIcon />
+              </Link>
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+                  <ShieldIcon />
+                </div>
+                <span className="font-display text-xl text-slate-900">Sentinel</span>
+              </div>
+            </div>
+            <Link href="/dashboard" className="nav-link">
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+      </nav>
+
+      <main className="container-wide py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="font-display text-2xl md:text-3xl text-slate-900">Scan Results</h1>
+            <span className={`badge ${
+              scan.status === 'completed' ? 'badge-success' :
+              scan.status === 'running' ? 'badge-info' :
+              scan.status === 'failed' ? 'badge-danger' :
+              'badge-neutral'
+            }`}>
+              {scan.status === 'running' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse mr-1.5" />
+              )}
+              {scan.status.charAt(0).toUpperCase() + scan.status.slice(1)}
+            </span>
+          </div>
+          <p className="text-slate-600 font-mono text-sm">{scan.url}</p>
+        </div>
+
+        {/* Scanning State */}
+        {isScanning && (
+          <div className="card p-12 text-center animate-pulse">
+            <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-sage-100 flex items-center justify-center">
+              <LoadingSpinner className="w-8 h-8 text-sage-600" />
+            </div>
+            <h2 className="font-display text-xl text-slate-900 mb-2">
+              {scan.status === 'pending' ? 'Preparing scan...' : 'Analyzing your website'}
+            </h2>
+            <p className="text-slate-600 mb-4">
+              We're checking cookies, forms, accessibility, and more
+            </p>
+            {polling && (
+              <p className="text-sm text-slate-400">This page updates automatically</p>
+            )}
+          </div>
+        )}
+
+        {/* Failed State */}
+        {scan.status === 'failed' && (
+          <div className="card p-8 border-red-200 bg-red-50">
+            <div className="text-center">
+              <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+                <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </div>
+              <h2 className="font-display text-xl text-red-900 mb-2">Scan Failed</h2>
+              <p className="text-red-700 mb-4">We couldn't complete the scan. Please try again.</p>
+              <Link href="/dashboard" className="btn-outline">
+                Return to Dashboard
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Error State */}
+        {error && (
+          <div className="card p-6 border-amber-200 bg-amber-50 mb-6">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+                <svg className="w-5 h-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-medium text-amber-900">Something went wrong</h3>
+                <p className="text-amber-700 text-sm">{error}</p>
+                <button
+                  onClick={() => scan?.status === 'completed' ? loadReport() : loadScan()}
+                  className="mt-3 text-sm font-medium text-amber-700 hover:text-amber-800 underline"
+                >
+                  Try again
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Loading Report */}
+        {scan.status === 'completed' && reportLoading && (
+          <div className="card p-12 text-center">
+            <LoadingSpinner className="w-8 h-8 text-sage-600 mx-auto mb-4" />
+            <h2 className="font-display text-xl text-slate-900 mb-2">Generating Report</h2>
+            <p className="text-slate-600">Compiling your compliance findings...</p>
+          </div>
+        )}
+
+        {/* Completed - Show Results */}
+        {scan.status === 'completed' && !reportLoading && (
+          <div className="space-y-8">
+            {/* Executive Summary */}
+            <div className="card p-8">
+              <h2 className="font-display text-xl text-slate-900 mb-6">Executive Summary</h2>
+              
+              <div className="grid md:grid-cols-4 gap-8">
+                {/* Risk Score Gauge */}
+                <div className="md:col-span-1">
+                  <RiskGauge
+                    score={report?.executive_summary?.risk_score || scan.risk_score || 0}
+                    level={report?.executive_summary?.risk_level || scan.risk_level || 'low'}
+                  />
+                </div>
+                
+                {/* Stats */}
+                <div className="md:col-span-3 grid grid-cols-3 gap-6">
+                  <div className="p-4 rounded-xl bg-slate-50">
+                    <div className="text-sm text-slate-500 mb-1">Total Findings</div>
+                    <div className="font-display text-3xl text-slate-900">
+                      {report?.executive_summary?.total_findings || scan.findings?.length || 0}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50">
+                    <div className="text-sm text-slate-500 mb-1">Laws Checked</div>
+                    <div className="font-display text-3xl text-slate-900">
+                      {report?.executive_summary?.applicable_laws || scan.applicable_laws?.length || 0}
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50">
+                    <div className="text-sm text-slate-500 mb-1">Pages Scanned</div>
+                    <div className="font-display text-3xl text-slate-900">
+                      {scan.pages_scanned || 1}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Applicable Laws */}
+            {((report?.applicable_laws && report.applicable_laws.length > 0) || 
+              (scan.applicable_laws && scan.applicable_laws.length > 0)) && (
+              isFreeUser ? (
+                <PaywallLock
+                  title="Applicable Laws"
+                  description={`${report?.applicable_laws?.length || scan.applicable_laws?.length || 0} legal frameworks apply to your website`}
+                >
+                  <div className="card p-8">
+                    <h2 className="font-display text-xl text-slate-900 mb-6">Applicable Laws</h2>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {(report?.applicable_laws || scan.applicable_laws || []).map((law: any) => (
+                        <div key={law.id || law.code} className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                          <div className="font-medium text-slate-900">{law.name || law.code}</div>
+                          <div className="text-sm text-slate-500">{law.jurisdiction || law.code}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </PaywallLock>
+              ) : (
+                <div className="card p-8">
+                  <h2 className="font-display text-xl text-slate-900 mb-6">Applicable Laws</h2>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(report?.applicable_laws || scan.applicable_laws || []).map((law: any) => (
+                      <div key={law.id || law.code} className="p-4 rounded-xl bg-slate-50 border border-slate-100 hover:border-sage-200 transition-colors">
+                        <div className="font-medium text-slate-900">{law.name || law.code}</div>
+                        <div className="text-sm text-slate-500">{law.jurisdiction || law.code}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            {/* Privacy Findings */}
+            {report?.privacy_risk_indicators?.total > 0 && (
+              isFreeUser ? (
+                <PaywallLock
+                  title={`Privacy Findings (${report.privacy_risk_indicators.total})`}
+                  description="View detailed privacy compliance issues"
+                >
+                  <div className="card p-8">
+                    <h2 className="font-display text-xl text-slate-900 mb-6">
+                      Privacy Risk Indicators
+                      <span className="ml-2 badge badge-warning">{report.privacy_risk_indicators.total}</span>
+                    </h2>
+                    <div className="space-y-4">
+                      {report.privacy_risk_indicators.findings.slice(0, 3).map((finding: Finding) => (
+                        <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                          <div className="flex items-start justify-between gap-4 mb-2">
+                            <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                            <span className={getSeverityBadge(finding.severity)}>
+                              {finding.severity}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                          <div className="p-3 rounded-lg bg-white/50">
+                            <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                            <p className="text-sm text-slate-700">{finding.remediation}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </PaywallLock>
+              ) : (
+                <div className="card p-8">
+                  <h2 className="font-display text-xl text-slate-900 mb-6">
+                    Privacy Risk Indicators
+                    <span className="ml-2 badge badge-warning">{report.privacy_risk_indicators.total}</span>
+                  </h2>
+                  <div className="space-y-4">
+                    {report.privacy_risk_indicators.findings.map((finding: Finding) => (
+                      <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                        <div className="flex items-start justify-between gap-4 mb-2">
+                          <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                          <span className={getSeverityBadge(finding.severity)}>
+                            {finding.severity}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                        <div className="p-3 rounded-lg bg-white/50">
+                          <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                          <p className="text-sm text-slate-700">{finding.remediation}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            {/* Accessibility Findings */}
+            {report?.accessibility_risk_indicators?.total > 0 && (
+              isFreeUser ? (
+                <PaywallLock
+                  title={`Accessibility Findings (${report.accessibility_risk_indicators.total})`}
+                  description="View detailed ADA/WCAG compliance issues"
+                >
+                  <div className="card p-8">
+                    <h2 className="font-display text-xl text-slate-900 mb-6">
+                      Accessibility Risk Indicators
+                      <span className="ml-2 badge badge-info">{report.accessibility_risk_indicators.total}</span>
+                    </h2>
+                    <div className="space-y-4">
+                      {report.accessibility_risk_indicators.findings.slice(0, 3).map((finding: Finding) => (
+                        <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                          <div className="flex items-start justify-between gap-4 mb-2">
+                            <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                            <span className={getSeverityBadge(finding.severity)}>
+                              {finding.severity}
+                            </span>
+                          </div>
+                          <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                          <div className="p-3 rounded-lg bg-white/50">
+                            <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                            <p className="text-sm text-slate-700">{finding.remediation}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </PaywallLock>
+              ) : (
+                <div className="card p-8">
+                  <h2 className="font-display text-xl text-slate-900 mb-6">
+                    Accessibility Risk Indicators
+                    <span className="ml-2 badge badge-info">{report.accessibility_risk_indicators.total}</span>
+                  </h2>
+                  <div className="space-y-4">
+                    {report.accessibility_risk_indicators.findings.map((finding: Finding) => (
+                      <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                        <div className="flex items-start justify-between gap-4 mb-2">
+                          <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                          <span className={getSeverityBadge(finding.severity)}>
+                            {finding.severity}
+                          </span>
+                        </div>
+                        <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                        <div className="p-3 rounded-lg bg-white/50">
+                          <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                          <p className="text-sm text-slate-700">{finding.remediation}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+
+            {/* Upgrade CTA for Free Users */}
+            {isFreeUser && (
+              <div className="card bg-gradient-to-r from-slate-900 to-slate-800 text-white p-8">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                  <div>
+                    <h3 className="font-display text-xl mb-2">Unlock your full report</h3>
+                    <p className="text-slate-400">
+                      Upgrade to see all findings, detailed remediation steps, and export to PDF.
+                    </p>
+                  </div>
+                  <Link href="/plans" className="btn-primary whitespace-nowrap">
+                    Upgrade Now
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Disclaimer */}
+            {report?.disclaimer && (
+              <div className="p-6 rounded-2xl bg-slate-100 border border-slate-200">
+                <p className="text-sm text-slate-600 text-center italic">
+                  {report.disclaimer}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
