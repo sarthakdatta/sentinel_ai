@@ -371,3 +371,4 @@ Use of this report is at your own risk.`, 50, 100, {
 
 module.exports = new PDFGenerator();
 
+

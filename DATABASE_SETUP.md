@@ -270,3 +270,4 @@ Once the database is set up:
 2. Start the frontend: `npm run dev`
 3. Create an account and run your first scan!
 
+

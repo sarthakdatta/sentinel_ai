@@ -42,3 +42,4 @@ echo ""
 echo "Backend will run on http://localhost:3001"
 echo "Frontend will run on http://localhost:3000"
 
+

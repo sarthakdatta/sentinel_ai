@@ -286,3 +286,4 @@ The frontend now has complete subscription management:
 
 All pages are responsive, styled consistently, and integrated with the backend API.
 
+

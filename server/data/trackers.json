@@ -1,0 +1,266 @@
+{
+  "categories": {
+    "Advertising": {
+      "description": "Advertising and ad networks that track users across websites",
+      "domains": [
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "google-analytics.com",
+        "googletagmanager.com",
+        "googletagservices.com",
+        "googlevideo.com",
+        "youtube.com",
+        "facebook.com",
+        "facebook.net",
+        "connect.facebook.net",
+        "fbcdn.net",
+        "instagram.com",
+        "twitter.com",
+        "ads.twitter.com",
+        "analytics.twitter.com",
+        "linkedin.com",
+        "ads.linkedin.com",
+        "snap.licdn.com",
+        "pinterest.com",
+        "ct.pinterest.com",
+        "tiktok.com",
+        "analytics.tiktok.com",
+        "criteo.com",
+        "criteo.net",
+        "taboola.com",
+        "outbrain.com",
+        "outbrainimg.com",
+        "adnxs.com",
+        "adsrvr.org",
+        "thetradedesk.com",
+        "pubmatic.com",
+        "rubiconproject.com",
+        "openx.net",
+        "amazon-adsystem.com",
+        "media.net",
+        "moatads.com",
+        "zedo.com",
+        "bidswitch.net",
+        "casalemedia.com",
+        "contextweb.com",
+        "smartadserver.com",
+        "adform.net",
+        "eyeota.net",
+        "exelator.com",
+        "bluekai.com",
+        "krxd.net",
+        "rlcdn.com",
+        "demdex.net",
+        "adsymptotic.com",
+        "mathtag.com",
+        "dotomi.com",
+        "serving-sys.com",
+        "turn.com",
+        "yahoo.com",
+        "bing.com",
+        "bat.bing.com",
+        "adroll.com",
+        "sharethis.com",
+        "addthis.com",
+        "quantserve.com",
+        "scorecardresearch.com",
+        "chartbeat.com",
+        "nr-data.net",
+        "newrelic.com"
+      ]
+    },
+    "Analytics": {
+      "description": "Analytics platforms that collect user behavior data",
+      "domains": [
+        "google-analytics.com",
+        "analytics.google.com",
+        "googletagmanager.com",
+        "hotjar.com",
+        "static.hotjar.com",
+        "script.hotjar.com",
+        "amplitude.com",
+        "cdn.amplitude.com",
+        "mixpanel.com",
+        "cdn.mxpnl.com",
+        "segment.io",
+        "segment.com",
+        "cdn.segment.com",
+        "heapanalytics.com",
+        "cdn.heapanalytics.com",
+        "fullstory.com",
+        "rs.fullstory.com",
+        "clarity.ms",
+        "plausible.io",
+        "matomo.cloud",
+        "piwik.pro",
+        "mouseflow.com",
+        "luckyorange.com",
+        "crazyegg.com",
+        "clicktale.net",
+        "inspectlet.com",
+        "logrocket.io",
+        "logrocket.com",
+        "smartlook.com",
+        "kissmetrics.com",
+        "woopra.com",
+        "parsely.com",
+        "optimizely.com",
+        "vwo.com",
+        "ab-tasty.com",
+        "userzoom.com",
+        "appsflyer.com",
+        "adjust.com",
+        "branch.io",
+        "kochava.com",
+        "singular.net",
+        "tune.com"
+      ]
+    },
+    "Social": {
+      "description": "Social media widgets and sharing tools",
+      "domains": [
+        "facebook.com",
+        "facebook.net",
+        "fbcdn.net",
+        "instagram.com",
+        "twitter.com",
+        "platform.twitter.com",
+        "linkedin.com",
+        "platform.linkedin.com",
+        "pinterest.com",
+        "assets.pinterest.com",
+        "reddit.com",
+        "redditstatic.com",
+        "tumblr.com",
+        "assets.tumblr.com",
+        "youtube.com",
+        "ytimg.com",
+        "vimeo.com",
+        "player.vimeo.com",
+        "tiktok.com",
+        "snapchat.com",
+        "sc-static.net",
+        "disqus.com",
+        "disquscdn.com"
+      ]
+    },
+    "Fingerprinting": {
+      "description": "Browser fingerprinting and device identification",
+      "domains": [
+        "cloudflare.com",
+        "challenges.cloudflare.com",
+        "akamai.com",
+        "akamaized.net",
+        "perimeterx.net",
+        "px-cdn.net",
+        "datadome.co",
+        "imperva.com",
+        "incapsula.com",
+        "kasada.io",
+        "distil.net",
+        "iovation.com",
+        "threatmetrix.com",
+        "lexisnexis.com",
+        "fingerprintjs.com",
+        "seon.io",
+        "sift.com"
+      ]
+    },
+    "Content": {
+      "description": "CDNs and content delivery that may track users",
+      "domains": [
+        "cloudfront.net",
+        "akamaihd.net",
+        "fastly.net",
+        "jsdelivr.net",
+        "cdnjs.cloudflare.com",
+        "unpkg.com",
+        "bootstrapcdn.com",
+        "fontawesome.com",
+        "fonts.googleapis.com",
+        "fonts.gstatic.com"
+      ]
+    }
+  },
+  "scripts": {
+    "google_analytics": {
+      "patterns": ["google-analytics.com/analytics.js", "googletagmanager.com/gtag/js", "google-analytics.com/ga.js"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "google_ads": {
+      "patterns": ["googlesyndication.com", "googleadservices.com", "doubleclick.net"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "facebook_pixel": {
+      "patterns": ["connect.facebook.net/en_US/fbevents.js", "facebook.com/tr"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "hotjar": {
+      "patterns": ["static.hotjar.com/c/hotjar", "script.hotjar.com"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "amplitude": {
+      "patterns": ["cdn.amplitude.com", "amplitude.com/libs"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "mixpanel": {
+      "patterns": ["cdn.mxpnl.com", "mixpanel.com/track"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "segment": {
+      "patterns": ["cdn.segment.com/analytics.js", "segment.io"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "linkedin_insight": {
+      "patterns": ["snap.licdn.com/li.lms-analytics", "linkedin.com/px"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "twitter_pixel": {
+      "patterns": ["static.ads-twitter.com", "analytics.twitter.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "tiktok_pixel": {
+      "patterns": ["analytics.tiktok.com", "tiktok.com/i18n"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "criteo": {
+      "patterns": ["static.criteo.net", "criteo.com/js"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "taboola": {
+      "patterns": ["cdn.taboola.com", "trc.taboola.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "fullstory": {
+      "patterns": ["fullstory.com/s/fs.js", "rs.fullstory.com"],
+      "category": "Analytics",
+      "severity": "high"
+    },
+    "clarity": {
+      "patterns": ["clarity.ms/tag"],
+      "category": "Analytics",
+      "severity": "medium"
+    }
+  },
+  "metadata": {
+    "version": "1.0.0",
+    "lastUpdated": "2026-01-05",
+    "source": "Based on Disconnect.me open-source tracker list and common trackers",
+    "totalDomains": 150,
+    "totalCategories": 5
+  }
+}
+

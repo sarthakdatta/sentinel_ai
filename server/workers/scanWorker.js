@@ -37,7 +37,7 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
     
     // Get website and user info
     const scanInfo = await client.query(
-      `SELECT s.website_id, s.user_id, w.baseline_scan_id, w.baseline_hash
+      `SELECT s.website_id, s.user_id, w.baseline_scan_id, w.baseline_hash, w.domain, w.team_id
        FROM scans s
        JOIN websites w ON s.website_id = w.id
        WHERE s.id = $1`,
@@ -48,7 +48,7 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
       throw new Error('Scan not found in database');
     }
     
-    const { website_id, user_id, baseline_scan_id, baseline_hash } = scanInfo.rows[0];
+    const { website_id, user_id, baseline_scan_id, baseline_hash, domain, team_id } = scanInfo.rows[0];
     job.progress(10);
     
     // Step 1: Crawl website
@@ -154,14 +154,28 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
         const prevLevel = previousScan.rows[0].risk_level;
         
         if (riskScore > prevScore) {
-          await alertsService.createRiskIncreaseAlert(
+          // Risk increased - notify with webhooks
+          await alertsService.notifyRiskIncrease(
             user_id,
             website_id,
             scanId,
             prevScore,
             riskScore,
             prevLevel,
-            riskLevel
+            riskLevel,
+            domain || url,
+            team_id
+          );
+        } else if (riskScore < prevScore) {
+          // Risk decreased - webhook only (positive news)
+          await alertsService.notifyRiskDecrease(
+            user_id,
+            website_id,
+            scanId,
+            prevScore,
+            riskScore,
+            domain || url,
+            team_id
           );
         }
         
@@ -174,12 +188,14 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
         const prevHighCount = parseInt(prevHighSeverity.rows[0]?.count || 0, 10);
         
         if (newHighSeverity > prevHighCount) {
-          await alertsService.createNewViolationAlert(
+          await alertsService.notifyNewViolations(
             user_id,
             website_id,
             scanId,
             'high',
-            newHighSeverity - prevHighCount
+            newHighSeverity - prevHighCount,
+            domain || url,
+            team_id
           );
         }
       }
@@ -187,6 +203,18 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
     
     await client.query('COMMIT');
     job.progress(100);
+    
+    // Send scan complete notification with webhooks
+    await alertsService.notifyScanComplete(
+      user_id,
+      website_id,
+      scanId,
+      riskScore,
+      riskLevel,
+      findings.length,
+      domain || url,
+      team_id
+    );
     
     console.log(`✅ Scan ${scanId} completed: ${findings.length} findings, risk score: ${riskScore}`);
     
@@ -246,4 +274,5 @@ setInterval(async () => {
 }, 60000); // Every minute
 
 console.log('✅ Scan worker is ready and listening for jobs');
+
 

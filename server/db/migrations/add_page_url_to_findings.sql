@@ -8,3 +8,4 @@ CREATE INDEX IF NOT EXISTS idx_findings_page_url ON findings(page_url);
 -- Update existing findings to extract page_url from evidence if available
 -- (This will be null for existing findings, but that's okay)
 
+

@@ -76,6 +76,22 @@ class RuleEngine {
       case 'ADA_SKIP_NAV':
         return this.checkSkipNavWithPages(rule, scanData);
 
+      // New Enhanced ADA Rules (using axe-core data)
+      case 'ADA_MEDIA_CAPTIONS':
+        return this.checkMediaCaptionsWithPages(rule, scanData);
+
+      case 'ADA_TOUCH_TARGETS':
+        return this.checkTouchTargetsWithPages(rule, scanData);
+
+      case 'ADA_ARIA_VALID':
+        return this.checkAriaValidWithPages(rule, scanData);
+
+      case 'ADA_FOCUS_ORDER':
+        return this.checkFocusOrderWithPages(rule, scanData);
+
+      case 'ADA_COLOR_CONTRAST_ACTUAL':
+        return this.checkColorContrastActualWithPages(rule, scanData);
+
       // CalOPPA Rules
       case 'CALOPPA_PRIVACY_POLICY':
         return this.checkCalOPPAPrivacyPolicyWithPages(rule, scanData);
@@ -86,6 +102,13 @@ class RuleEngine {
       // COPPA Rules
       case 'COPPA_AGE_VERIFICATION':
         return this.checkCOPPAAgeVerificationWithPages(rule, scanData);
+
+      // CCPA Rules
+      case 'CCPA_DO_NOT_SELL':
+        return this.checkCCPADoNotSellWithPages(rule, scanData);
+
+      case 'CCPA_PRIVACY_RIGHTS':
+        return this.checkCCPAPrivacyRightsWithPages(rule, scanData);
 
       default:
         return null;
@@ -652,6 +675,214 @@ class RuleEngine {
     return findings;
   }
 
+  // New Enhanced ADA Checks - Media Captions
+  checkMediaCaptionsWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const media = page.media || [];
+      
+      // Check videos without captions
+      const videosWithoutCaptions = media.filter(m => 
+        (m.type === 'video' || m.type === 'youtube' || m.type === 'vimeo') && 
+        !m.hasCaptions
+      );
+
+      if (videosWithoutCaptions.length > 0) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Missing Video Captions (WCAG 1.2.2): This page (${page.url || pageUrl}) contains ${videosWithoutCaptions.length} video(s) without captions. Captions are essential for deaf and hard-of-hearing users to access video content. All pre-recorded video content with audio must have synchronized captions.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            videos_without_captions: videosWithoutCaptions.length,
+            video_sources: videosWithoutCaptions.map(v => v.src).slice(0, 5),
+          },
+          remediation: `Add captions to all videos: (1) For HTML5 video, add <track kind="captions" src="captions.vtt" srclang="en" label="English"> inside the video element. (2) For YouTube, enable captions in YouTube Studio or add ?cc_load_policy=1 to the embed URL. (3) For Vimeo, add captions in the Vimeo dashboard. (4) Use professional captioning services for accuracy. Captions should include dialogue, speaker identification, and relevant sound effects.`,
+        });
+      }
+
+      // Check audio without transcripts
+      const audioElements = media.filter(m => m.type === 'audio');
+      if (audioElements.length > 0) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: 'medium',
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Audio Transcript Review Needed (WCAG 1.2.1): This page (${page.url || pageUrl}) contains ${audioElements.length} audio element(s). Pre-recorded audio content requires a text transcript. Please verify that transcripts are provided nearby each audio element.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            audio_elements: audioElements.length,
+          },
+          remediation: `Provide a text transcript for each audio element: (1) Create a complete text transcript of all spoken content. (2) Include speaker identification where relevant. (3) Place the transcript near the audio player or provide a clearly labeled link to it. (4) Ensure the transcript is accessible and properly formatted.`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  // Touch Target Size Check
+  checkTouchTargetsWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const interactiveElements = page.interactiveElements || [];
+      
+      // We note that touch target size requires runtime measurement
+      // This check flags pages with many small interactive elements for review
+      if (interactiveElements.length > 20) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: 'low',
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: `ADA/WCAG Touch Target Review Needed (WCAG 2.5.5): This page (${page.url || pageUrl}) contains ${interactiveElements.length} interactive elements. Per WCAG 2.5.5, touch targets should be at least 44x44 CSS pixels to be easily tappable on touch devices. Manual verification is recommended for mobile accessibility.`,
+          evidence: {
+            page_url: page.url || pageUrl,
+            interactive_element_count: interactiveElements.length,
+            element_types: [...new Set(interactiveElements.map(e => e.tag))],
+          },
+          remediation: `Ensure all clickable/tappable elements meet minimum touch target size: (1) Buttons and links should be at least 44x44 CSS pixels. (2) Add padding to small elements to increase tap area. (3) Provide adequate spacing between touch targets. (4) Test on actual touch devices. (5) Use CSS like: min-height: 44px; min-width: 44px;`,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  // ARIA Validation Check (uses axe-core data)
+  checkAriaValidWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const accessibility = page.accessibility;
+      
+      if (!accessibility || !accessibility.findings) continue;
+
+      // Filter for ARIA-related violations from axe-core
+      const ariaViolations = accessibility.findings.filter(f => 
+        f.axe_rule_id && (
+          f.axe_rule_id.includes('aria') ||
+          f.axe_rule_id.includes('role')
+        )
+      );
+
+      for (const violation of ariaViolations) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: violation.severity || rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: violation.description,
+          evidence: {
+            page_url: page.url || pageUrl,
+            axe_rule: violation.axe_rule_id,
+            html: violation.evidence?.html,
+            wcag_criteria: violation.evidence?.wcag_criteria,
+          },
+          remediation: violation.remediation,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  // Focus Order Check (uses axe-core data)
+  checkFocusOrderWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const accessibility = page.accessibility;
+      
+      if (!accessibility || !accessibility.findings) continue;
+
+      // Filter for focus-related violations from axe-core
+      const focusViolations = accessibility.findings.filter(f => 
+        f.axe_rule_id && (
+          f.axe_rule_id.includes('focus') ||
+          f.axe_rule_id.includes('tabindex')
+        )
+      );
+
+      for (const violation of focusViolations) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: violation.severity || rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: violation.description,
+          evidence: {
+            page_url: page.url || pageUrl,
+            axe_rule: violation.axe_rule_id,
+            html: violation.evidence?.html,
+            wcag_criteria: violation.evidence?.wcag_criteria,
+          },
+          remediation: violation.remediation,
+        });
+      }
+    }
+
+    return findings;
+  }
+
+  // Actual Color Contrast Check (uses axe-core computed ratios)
+  checkColorContrastActualWithPages(rule, scanData) {
+    const findings = [];
+
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const accessibility = page.accessibility;
+      
+      if (!accessibility || !accessibility.findings) continue;
+
+      // Filter for color contrast violations from axe-core
+      const contrastViolations = accessibility.findings.filter(f => 
+        f.axe_rule_id && f.axe_rule_id.includes('color-contrast')
+      );
+
+      for (const violation of contrastViolations) {
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: violation.severity || rule.severity,
+          finding_type: 'accessibility',
+          page_url: page.url || pageUrl,
+          description: violation.description,
+          evidence: {
+            page_url: page.url || pageUrl,
+            axe_rule: violation.axe_rule_id,
+            html: violation.evidence?.html,
+            wcag_criteria: violation.evidence?.wcag_criteria,
+            contrast_details: violation.evidence?.failure_summary,
+          },
+          remediation: violation.remediation,
+        });
+      }
+    }
+
+    return findings;
+  }
+
   // CalOPPA Checks with page tracking
   checkCalOPPAPrivacyPolicyWithPages(rule, scanData) {
     const findings = [];
@@ -744,6 +975,168 @@ class RuleEngine {
     }
 
     return findings;
+  }
+
+  // CCPA Checks
+  checkCCPADoNotSellWithPages(rule, scanData) {
+    const findings = [];
+    const homepage = this.findHomepage(scanData);
+    
+    // Check for "Do Not Sell" link
+    const hasDoNotSellLink = this.hasDoNotSellLink(scanData);
+    
+    // Check for Global Privacy Control support
+    const hasGPCSupport = this.checkGPCSupport(scanData);
+    
+    // Check if site collects/sells personal information (has trackers)
+    const hasTrackers = this.findTrackingScripts(scanData).length > 0;
+    
+    if (hasTrackers && !hasDoNotSellLink) {
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: rule.severity,
+        finding_type: 'privacy',
+        page_url: homepage?.url || scanData.url,
+        description: `CCPA "Do Not Sell My Personal Information" Link Missing: This website uses tracking technologies that may constitute a "sale" of personal information under CCPA. California Civil Code § 1798.120 requires businesses that sell personal information to provide a clear and conspicuous "Do Not Sell My Personal Information" link on their homepage. This link must allow California consumers to opt out of the sale of their personal information.`,
+        evidence: {
+          page_url: homepage?.url || scanData.url,
+          has_do_not_sell_link: false,
+          has_gpc_support: hasGPCSupport,
+          tracking_detected: hasTrackers,
+        },
+        remediation: `Add a "Do Not Sell My Personal Information" link to your website: (1) Place the link prominently on your homepage footer, (2) Link to a page that explains the opt-out process, (3) Implement a mechanism to honor opt-out requests, (4) Consider implementing Global Privacy Control (GPC) support to automatically detect user preferences, (5) Update your privacy policy to describe the right to opt out. Note: CCPA applies to businesses that meet certain thresholds (revenue, data volume).`,
+      });
+    }
+
+    if (hasTrackers && !hasGPCSupport) {
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: 'low',
+        finding_type: 'privacy',
+        page_url: homepage?.url || scanData.url,
+        description: `CCPA Global Privacy Control (GPC) Not Detected: This website does not appear to honor the Global Privacy Control signal. While not strictly required, GPC provides an automated way for users to communicate their opt-out preferences. California AG has indicated that businesses should honor GPC as a valid opt-out request under CCPA/CPRA.`,
+        evidence: {
+          page_url: homepage?.url || scanData.url,
+          has_gpc_support: false,
+        },
+        remediation: `Implement Global Privacy Control (GPC) support: (1) Detect the Sec-GPC header in requests, (2) If GPC is enabled (Sec-GPC: 1), treat it as a "Do Not Sell" request, (3) Disable tracking and third-party data sharing for GPC users, (4) Document GPC support in your privacy policy. More info: https://globalprivacycontrol.org/`,
+      });
+    }
+
+    return findings;
+  }
+
+  checkCCPAPrivacyRightsWithPages(rule, scanData) {
+    const findings = [];
+    const privacyPage = this.findPrivacyPage(scanData);
+    
+    if (!privacyPage) {
+      return findings; // Already handled by privacy policy check
+    }
+
+    const text = (privacyPage.html || '').toLowerCase();
+    
+    // Check for CCPA-specific disclosures
+    const ccpaTerms = [
+      { term: 'california', required: true },
+      { term: 'ccpa', required: false },
+      { term: 'cpra', required: false },
+      { term: 'consumer privacy act', required: false },
+      { term: 'right to know', required: true },
+      { term: 'right to delete', required: true },
+      { term: 'right to opt-out', required: true },
+      { term: 'do not sell', required: false },
+      { term: 'categories of personal information', required: true },
+    ];
+
+    const foundTerms = ccpaTerms.filter(t => text.includes(t.term));
+    const missingRequired = ccpaTerms.filter(t => t.required && !text.includes(t.term));
+    
+    if (missingRequired.length >= 2) {
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: rule.severity,
+        finding_type: 'privacy',
+        page_url: privacyPage.url || this.findPrivacyPageUrl(scanData),
+        description: `CCPA Privacy Rights Disclosure Incomplete: The privacy policy does not adequately disclose California consumer rights under CCPA/CPRA. California residents have specific rights including: right to know what personal information is collected, right to delete, right to opt-out of sale, right to non-discrimination, and (under CPRA) right to correct and limit use of sensitive personal information.`,
+        evidence: {
+          page_url: privacyPage.url || this.findPrivacyPageUrl(scanData),
+          found_terms: foundTerms.map(t => t.term),
+          missing_required: missingRequired.map(t => t.term),
+        },
+        remediation: `Update your privacy policy to include CCPA/CPRA disclosures: (1) Categories of personal information collected in the past 12 months, (2) Sources of personal information, (3) Business or commercial purposes for collection, (4) Categories of third parties with whom information is shared, (5) Consumer rights (know, delete, opt-out, non-discrimination, correct, limit), (6) How to submit requests (toll-free number, email, web form), (7) Verification process for requests, (8) Financial incentives disclosure if applicable.`,
+      });
+    }
+
+    return findings;
+  }
+
+  // Helper: Check for Do Not Sell link
+  hasDoNotSellLink(scanData) {
+    const patterns = [
+      'do not sell',
+      'do-not-sell',
+      'donotsell',
+      'opt-out of sale',
+      'opt out of sale',
+      'your privacy choices',
+      'your california privacy rights',
+      'ccpa opt-out',
+    ];
+
+    for (const pageKey in scanData.pages) {
+      const page = scanData.pages[pageKey];
+      const links = page.links || [];
+      const html = (page.html || '').toLowerCase();
+
+      // Check links
+      for (const link of links) {
+        const text = (link.text || '').toLowerCase();
+        const href = (link.href || '').toLowerCase();
+        if (patterns.some(p => text.includes(p) || href.includes(p))) {
+          return true;
+        }
+      }
+
+      // Check HTML for the text
+      if (patterns.some(p => html.includes(p))) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Helper: Check for GPC support
+  checkGPCSupport(scanData) {
+    // This is a basic check - GPC support is typically in response headers
+    // or JavaScript that checks navigator.globalPrivacyControl
+    for (const pageKey in scanData.pages) {
+      const page = scanData.pages[pageKey];
+      const html = (page.html || '').toLowerCase();
+      
+      if (html.includes('globalprivacycontrol') || 
+          html.includes('gpc') ||
+          html.includes('sec-gpc')) {
+        return true;
+      }
+    }
+
+    // Check headers if available
+    if (scanData.headers) {
+      const gpcHeader = Object.keys(scanData.headers).find(h => 
+        h.toLowerCase().includes('gpc')
+      );
+      if (gpcHeader) return true;
+    }
+
+    return false;
   }
 
   // Helper methods

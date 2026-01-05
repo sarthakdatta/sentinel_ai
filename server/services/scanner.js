@@ -1,9 +1,11 @@
 const { chromium } = require('playwright');
 const cheerio = require('cheerio');
+const AccessibilityEngine = require('./accessibilityEngine');
 
 class WebsiteScanner {
   constructor() {
     this.browser = null;
+    this.accessibilityEngine = new AccessibilityEngine();
   }
 
   async init() {
@@ -38,6 +40,8 @@ class WebsiteScanner {
       maxPages = 500,        // Maximum number of pages to scan
       maxDepth = 10,         // Maximum crawl depth
       maxCrawlTime = 600000, // 10 minutes max crawl time
+      waitForNetworkIdle = true, // Better SPA support
+      runAccessibilityAnalysis = true, // Run axe-core on each page
     } = options;
 
     await this.init();
@@ -196,15 +200,20 @@ class WebsiteScanner {
         scanData.headers = response.headers();
       }
       
-      // Wait for dynamic content
-      try {
+      // Wait for dynamic content (SPA support)
+      if (waitForNetworkIdle) {
+        try {
+          await page.waitForLoadState('networkidle', { timeout: 10000 });
+        } catch (error) {
+          // Fallback to timeout if networkidle doesn't resolve
+          await page.waitForTimeout(2000);
+        }
+      } else {
         await page.waitForTimeout(2000);
-      } catch (error) {
-        // Ignore timeout errors
       }
 
-      // Extract homepage data
-      const homepageData = await this.extractPageData(page, url);
+      // Extract homepage data with accessibility analysis
+      const homepageData = await this.extractPageData(page, url, { runAccessibilityAnalysis });
       const normalizedHomepage = this.normalizeUrl(url);
       visited.add(normalizedHomepage);
       scanData.pages[normalizedHomepage] = homepageData;
@@ -278,15 +287,19 @@ class WebsiteScanner {
             }
           }
           
-          // Wait for dynamic content
-          try {
+          // Wait for dynamic content (SPA support)
+          if (waitForNetworkIdle) {
+            try {
+              await page.waitForLoadState('networkidle', { timeout: 10000 });
+            } catch (error) {
+              await page.waitForTimeout(2000);
+            }
+          } else {
             await page.waitForTimeout(2000);
-          } catch (error) {
-            // Ignore timeout errors
           }
 
-          // Extract page data
-          const pageData = await this.extractPageData(page, currentUrl);
+          // Extract page data with accessibility analysis
+          const pageData = await this.extractPageData(page, currentUrl, { runAccessibilityAnalysis });
           scanData.pages[normalized] = pageData;
           scanData.crawlStats.pagesScanned++;
 
@@ -351,7 +364,9 @@ class WebsiteScanner {
     return scanData;
   }
 
-  async extractPageData(page, url) {
+  async extractPageData(page, url, options = {}) {
+    const { runAccessibilityAnalysis = true } = options;
+    
     const html = await page.content();
     const $ = cheerio.load(html);
     
@@ -365,7 +380,19 @@ class WebsiteScanner {
       scripts: [],
       headings: [],
       metadata: {},
+      media: [],
+      accessibility: null,
     };
+
+    // Run axe-core accessibility analysis
+    if (runAccessibilityAnalysis) {
+      try {
+        data.accessibility = await this.accessibilityEngine.analyze(page);
+      } catch (error) {
+        console.error(`Accessibility analysis failed for ${url}:`, error.message);
+        data.accessibility = { error: error.message, findings: [], summary: {} };
+      }
+    }
 
     // Extract forms
     $('form').each((i, form) => {
@@ -435,6 +462,70 @@ class WebsiteScanner {
       link.text.toLowerCase().includes('privacy')
     );
     data.hasPrivacyLink = privacyLinks.length > 0;
+
+    // Extract video elements
+    $('video').each((i, video) => {
+      const tracks = [];
+      $(video).find('track').each((j, track) => {
+        tracks.push({
+          kind: $(track).attr('kind') || '',
+          src: $(track).attr('src') || '',
+          srclang: $(track).attr('srclang') || '',
+          label: $(track).attr('label') || '',
+        });
+      });
+      
+      data.media.push({
+        type: 'video',
+        src: $(video).attr('src') || $(video).find('source').first().attr('src') || '',
+        hasCaptions: tracks.some(t => t.kind === 'captions' || t.kind === 'subtitles'),
+        hasAudioDescription: tracks.some(t => t.kind === 'descriptions'),
+        tracks,
+        autoplay: $(video).attr('autoplay') !== undefined,
+        controls: $(video).attr('controls') !== undefined,
+      });
+    });
+
+    // Extract audio elements
+    $('audio').each((i, audio) => {
+      data.media.push({
+        type: 'audio',
+        src: $(audio).attr('src') || $(audio).find('source').first().attr('src') || '',
+        hasTranscript: false, // Will be checked via nearby content
+        controls: $(audio).attr('controls') !== undefined,
+      });
+    });
+
+    // Extract YouTube/Vimeo embeds
+    $('iframe').each((i, iframe) => {
+      const src = $(iframe).attr('src') || '';
+      if (src.includes('youtube.com') || src.includes('youtu.be')) {
+        data.media.push({
+          type: 'youtube',
+          src,
+          hasCaptions: src.includes('cc_load_policy=1'),
+        });
+      } else if (src.includes('vimeo.com')) {
+        data.media.push({
+          type: 'vimeo',
+          src,
+          hasCaptions: false, // Vimeo captions are set in player settings
+        });
+      }
+    });
+
+    // Extract interactive elements for touch target analysis
+    data.interactiveElements = [];
+    $('button, a, input[type="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], [role="button"], [onclick]').each((i, el) => {
+      data.interactiveElements.push({
+        tag: $(el).prop('tagName').toLowerCase(),
+        type: $(el).attr('type') || '',
+        role: $(el).attr('role') || '',
+        text: $(el).text().trim().substring(0, 50),
+        id: $(el).attr('id') || '',
+        class: $(el).attr('class') || '',
+      });
+    });
 
     return data;
   }

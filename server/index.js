@@ -108,6 +108,8 @@ app.use('/api/stripe', stripeRoutes);
 app.use('/api/alerts', alertsRoutes);
 app.use('/api/schedules', schedulesRoutes);
 app.use('/api/websites', websitesRoutes);
+app.use('/api/teams', require('./routes/teams'));
+app.use('/api/webhooks', require('./routes/webhooks'));
 
 // Sentry error handler (must be before custom error handler)
 if (process.env.SENTRY_DSN) {

@@ -63,3 +63,4 @@ primary_region = 'iad'
 [[metrics]]
   port = 9091
   path = '/metrics'
+

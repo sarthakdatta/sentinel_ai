@@ -54,3 +54,4 @@ CREATE INDEX IF NOT EXISTS idx_email_verification_tokens_user_id ON email_verifi
 -- For existing users, set email_verified to true (they registered before verification was required)
 UPDATE users SET email_verified = TRUE WHERE email_verified IS NULL;
 
+
