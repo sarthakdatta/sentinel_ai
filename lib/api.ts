@@ -121,6 +121,12 @@ export interface Website {
   created_at: string;
 }
 
+export interface RiskHistory {
+  risk_score: number;
+  risk_level: string;
+  created_at: string;
+}
+
 class ApiClient {
   private token: string | null = null;
 
@@ -374,7 +380,7 @@ class ApiClient {
     return this.request('/api/websites');
   }
 
-  async getWebsite(websiteId: string): Promise<{ website: Website; scans: Scan[]; schedule: Schedule | null }> {
+  async getWebsite(websiteId: string): Promise<{ website: Website; scans: Scan[]; schedule: Schedule | null; risk_history: RiskHistory[] }> {
     return this.request(`/api/websites/${websiteId}`);
   }
 
