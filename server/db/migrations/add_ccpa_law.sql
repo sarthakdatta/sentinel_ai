@@ -2,12 +2,11 @@
 -- California Consumer Privacy Act (CCPA) and California Privacy Rights Act (CPRA)
 
 -- Add CCPA law entry
-INSERT INTO laws (code, name, jurisdiction, category, description)
+INSERT INTO laws (code, name, jurisdiction, description)
 VALUES (
   'CCPA',
   'California Consumer Privacy Act',
   'California, United States',
-  'privacy',
   'California state law that gives California residents rights over their personal information and imposes obligations on businesses that collect, use, or sell personal information.'
 )
 ON CONFLICT (code) DO NOTHING;
@@ -20,30 +19,29 @@ BEGIN
   SELECT id INTO ccpa_law_id FROM laws WHERE code = 'CCPA';
 
   -- Do Not Sell Link Rule
-  INSERT INTO rules (law_id, code, name, description, severity, check_type, enabled)
+  INSERT INTO rules (law_id, code, requirement_description, observable_condition, severity, explanation, remediation)
   VALUES (
     ccpa_law_id,
     'CCPA_DO_NOT_SELL',
-    'Do Not Sell My Personal Information Link',
-    'Checks for the presence of a "Do Not Sell My Personal Information" link required by CCPA Section 1798.120 for businesses that sell personal information.',
+    'Website must provide a Do Not Sell My Personal Information link',
+    'Check for presence of Do Not Sell link on homepage',
     'high',
-    'automated',
-    true
+    'CCPA Section 1798.120 requires businesses that sell personal information to provide a clear and conspicuous Do Not Sell My Personal Information link.',
+    'Add a clearly visible Do Not Sell My Personal Information link to your homepage footer and implement an opt-out mechanism.'
   )
-  ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
+  ON CONFLICT (code) DO NOTHING;
 
   -- Privacy Rights Disclosure Rule
-  INSERT INTO rules (law_id, code, name, description, severity, check_type, enabled)
+  INSERT INTO rules (law_id, code, requirement_description, observable_condition, severity, explanation, remediation)
   VALUES (
     ccpa_law_id,
     'CCPA_PRIVACY_RIGHTS',
-    'CCPA Privacy Rights Disclosures',
-    'Checks that the privacy policy contains required CCPA disclosures about California consumer rights including right to know, right to delete, and right to opt-out.',
+    'Privacy policy must contain CCPA-required disclosures',
+    'Check privacy policy for CCPA consumer rights disclosures',
     'high',
-    'automated',
-    true
+    'CCPA requires privacy policies to disclose California consumer rights including right to know, delete, and opt-out.',
+    'Update your privacy policy to include required CCPA disclosures about consumer rights and data collection practices.'
   )
-  ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
+  ON CONFLICT (code) DO NOTHING;
 
 END $$;
-
