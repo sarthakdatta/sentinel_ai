@@ -132,7 +132,7 @@ export default function OnboardingPage() {
       setData(prev => ({
         ...prev,
         alertEmail: userData.email || '',
-        companyName: userData.company || '',
+        companyName: (userData as any).company || '',
       }));
     } catch (error) {
       router.push('/login');
