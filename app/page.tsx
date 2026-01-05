@@ -454,47 +454,51 @@ function PricingSection() {
 
   const plans = [
     {
-      name: 'Free',
-      price: { monthly: 0, annual: 0 },
-      description: 'Try Sentinel with a basic scan',
+      name: 'Basic',
+      price: { monthly: 29.99, annual: 299.90 },
+      description: 'Entry-level ADA risk protection',
       features: [
-        '1 website scan',
-        '5 pages per scan',
-        'Basic risk score',
-        'ADA compliance check',
+        '2 scans per month',
+        'Up to 50 pages per scan',
+        'ADA risk detection',
+        'Critical pages scanned',
+        'Risk score dashboard',
       ],
-      cta: 'Start Free',
+      cta: 'Get Basic',
       highlighted: false,
+      color: 'green',
     },
     {
       name: 'Pro',
-      price: { monthly: 49, annual: 490 },
-      description: 'Full compliance monitoring',
+      price: { monthly: 79.99, annual: 799.90 },
+      description: 'Full compliance monitoring for real businesses',
       features: [
-        '10 scans per month',
-        '50 pages per scan',
-        'Privacy + Accessibility',
-        'PDF reports',
-        'Email alerts',
-        'Priority support',
+        '4 scans per month (weekly)',
+        'Up to 200 pages per scan',
+        'ADA + Privacy risk detection',
+        'Jurisdiction law mapping',
+        'Risk score trends',
+        'PDF reports & email alerts',
       ],
-      cta: 'Start Pro Trial',
+      cta: 'Get Pro',
       highlighted: true,
+      color: 'blue',
     },
     {
       name: 'Agency',
-      price: { monthly: 149, annual: 1490 },
-      description: 'For teams managing multiple sites',
+      price: { monthly: 199, annual: 1990 },
+      description: 'Compliance infrastructure for multiple clients',
       features: [
-        'Unlimited scans',
-        'Unlimited pages',
-        'Up to 25 websites',
-        'White-label reports',
-        'API access',
-        'Dedicated support',
+        '10 scans per month',
+        'Up to 500 pages per site',
+        'Up to 10 websites',
+        'ADA + Privacy scans',
+        'Client-ready reports',
+        'Team access & alerts',
       ],
-      cta: 'Contact Sales',
+      cta: 'Get Agency',
       highlighted: false,
+      color: 'purple',
     },
   ];
 
@@ -573,7 +577,7 @@ function PricingSection() {
                   </span>
                   {annual && plan.price.annual > 0 && (
                     <div className={`text-sm mt-1 ${plan.highlighted ? 'text-sage-400' : 'text-sage-600'}`}>
-                      Billed annually (${plan.price.annual}/year)
+                      Billed annually (${plan.price.annual.toFixed(2)}/year)
                     </div>
                   )}
                 </div>
@@ -593,8 +597,8 @@ function PricingSection() {
                   href="/register"
                   className={`block w-full text-center py-3 rounded-xl font-medium transition-all ${
                     plan.highlighted
-                      ? 'bg-sage-500 text-white hover:bg-sage-400'
-                      : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
+                      ? 'bg-gradient-to-b from-amber-500 to-amber-600 text-white hover:from-amber-400 hover:to-amber-500 shadow-lg'
+                      : 'bg-slate-900 text-white hover:bg-slate-800'
                   }`}
                 >
                   {plan.cta}
@@ -602,6 +606,22 @@ function PricingSection() {
               </div>
             </div>
           ))}
+        </div>
+        
+        {/* Enterprise CTA */}
+        <div className="mt-12 text-center">
+          <div className="inline-flex items-center gap-3 px-6 py-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+            <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+              <span className="text-lg">🏢</span>
+            </div>
+            <div className="text-left">
+              <p className="font-medium text-slate-900">Need Enterprise?</p>
+              <p className="text-sm text-slate-500">Unlimited pages, custom frequency, API access</p>
+            </div>
+            <a href="mailto:support@sentinel.ai" className="ml-4 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
+              Contact Us
+            </a>
+          </div>
         </div>
       </div>
     </section>
