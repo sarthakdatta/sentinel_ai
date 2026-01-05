@@ -198,7 +198,7 @@ export default function LoginPage() {
           
           {/* Social Login */}
           <a
-            href={`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/auth/google`}
+            href="/api/auth/google"
             className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">

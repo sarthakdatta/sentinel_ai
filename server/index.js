@@ -39,9 +39,13 @@ app.use(cors({
       process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
       'http://localhost:3000',
       'http://127.0.0.1:3000',
+      'https://sentinel-ai-teal.vercel.app',
     ];
     
-    if (allowedOrigins.includes(origin) || process.env.NODE_ENV === 'development') {
+    // Also allow any vercel.app subdomain for preview deployments
+    const isVercelPreview = origin && origin.endsWith('.vercel.app');
+    
+    if (allowedOrigins.includes(origin) || isVercelPreview || process.env.NODE_ENV === 'development') {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
