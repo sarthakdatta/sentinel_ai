@@ -48,26 +48,29 @@ CREATE INDEX IF NOT EXISTS idx_team_invites_email ON team_invites(email);
 CREATE INDEX IF NOT EXISTS idx_team_invites_token ON team_invites(token);
 CREATE INDEX IF NOT EXISTS idx_websites_team_id ON websites(team_id);
 
--- Function to auto-create team for agency users
-CREATE OR REPLACE FUNCTION create_team_for_agency_user()
+-- Function to auto-create team for agency users (based on subscriptions table)
+CREATE OR REPLACE FUNCTION create_team_for_agency_subscription()
 RETURNS TRIGGER AS $$
 BEGIN
-  -- When a user upgrades to agency plan, create a team if they don't have one
+  -- When a subscription upgrades to agency plan, create a team if the user doesn't have one
   IF NEW.plan = 'agency' AND NOT EXISTS (
-    SELECT 1 FROM teams WHERE owner_id = NEW.id
+    SELECT 1 FROM teams WHERE owner_id = NEW.user_id
   ) THEN
     INSERT INTO teams (name, owner_id, plan)
-    VALUES (CONCAT(COALESCE(NEW.name, 'My'), '''s Team'), NEW.id, 'agency');
+    VALUES (
+      (SELECT CONCAT(COALESCE(u.name, 'My'), '''s Team') FROM users u WHERE u.id = NEW.user_id),
+      NEW.user_id, 
+      'agency'
+    );
   END IF;
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
--- Trigger to create team on agency signup
-DROP TRIGGER IF EXISTS agency_team_creation ON users;
+-- Trigger to create team on agency subscription
+DROP TRIGGER IF EXISTS agency_team_creation ON subscriptions;
 CREATE TRIGGER agency_team_creation
-  AFTER INSERT OR UPDATE OF plan ON users
+  AFTER INSERT OR UPDATE OF plan ON subscriptions
   FOR EACH ROW
   WHEN (NEW.plan = 'agency')
-  EXECUTE FUNCTION create_team_for_agency_user();
-
+  EXECUTE FUNCTION create_team_for_agency_subscription();
