@@ -158,7 +158,7 @@ class ApiClient {
     }
   }
 
-  private async request(endpoint: string, options: RequestInit = {}) {
+  async request(endpoint: string, options: RequestInit = {}) {
     const token = this.getToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
