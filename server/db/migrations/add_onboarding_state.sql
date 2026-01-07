@@ -54,3 +54,5 @@ CREATE TRIGGER onboarding_completion_check
   FOR EACH ROW
   EXECUTE FUNCTION check_onboarding_complete();
 
+
+

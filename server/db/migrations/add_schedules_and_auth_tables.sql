@@ -55,3 +55,5 @@ CREATE INDEX IF NOT EXISTS idx_email_verification_tokens_user_id ON email_verifi
 UPDATE users SET email_verified = TRUE WHERE email_verified IS NULL;
 
 
+
+

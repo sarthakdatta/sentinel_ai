@@ -235,3 +235,5 @@ class ContrastChecker {
 
 module.exports = ContrastChecker;
 
+
+

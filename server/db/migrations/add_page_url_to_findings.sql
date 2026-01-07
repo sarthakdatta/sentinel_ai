@@ -9,3 +9,5 @@ CREATE INDEX IF NOT EXISTS idx_findings_page_url ON findings(page_url);
 -- (This will be null for existing findings, but that's okay)
 
 
+
+

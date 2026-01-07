@@ -382,6 +382,7 @@ function HowItWorksSection() {
 }
 
 // Social Proof Section
+/*
 function SocialProofSection() {
   const stats = [
     { value: '10,000+', label: 'Websites Scanned' },
@@ -410,13 +411,12 @@ function SocialProofSection() {
 
   return (
     <section className="section bg-slate-900 text-white overflow-hidden relative">
-      {/* Background Pattern */}
+
       <div className="absolute inset-0 opacity-5">
         <div className="absolute inset-0 pattern-grid" style={{ backgroundSize: '64px 64px' }} />
       </div>
       
       <div className="container-wide relative">
-        {/* Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-20">
           {stats.map((stat, index) => (
             <div key={index} className="text-center">
@@ -426,7 +426,6 @@ function SocialProofSection() {
           ))}
         </div>
         
-        {/* Testimonials */}
         <div className="grid md:grid-cols-3 gap-8">
           {testimonials.map((testimonial, index) => (
             <div
@@ -448,6 +447,7 @@ function SocialProofSection() {
   );
 }
 
+*/
 // Pricing Section
 function PricingSection() {
   const [annual, setAnnual] = useState(true);
@@ -806,7 +806,7 @@ export default function Home() {
       <LogosSection />
       <FeaturesSection />
       <HowItWorksSection />
-      <SocialProofSection />
+      {/* <SocialProofSection /> */}
       <PricingSection />
       <FAQSection />
       <FinalCTASection />

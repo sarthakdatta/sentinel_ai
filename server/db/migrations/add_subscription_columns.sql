@@ -75,3 +75,5 @@ CREATE INDEX IF NOT EXISTS idx_scan_quotas_year_month ON scan_quotas(year, month
 UPDATE subscriptions SET plan = 'free' WHERE plan NOT IN ('free', 'basic', 'pro', 'agency', 'enterprise');
 
 
+
+
