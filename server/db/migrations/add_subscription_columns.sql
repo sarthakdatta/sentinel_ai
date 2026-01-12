@@ -77,3 +77,4 @@ UPDATE subscriptions SET plan = 'free' WHERE plan NOT IN ('free', 'basic', 'pro'
 
 
 
+
