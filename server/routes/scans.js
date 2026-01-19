@@ -8,6 +8,7 @@ const riskScorer = require('../services/riskScorer');
 const subscriptionService = require('../services/subscription');
 const alertsService = require('../services/alerts');
 const riskTracking = require('../services/riskTracking');
+const emailService = require('../services/emailService');
 const { addScanJob, getJobStatus, getQueueStats } = require('../services/scanQueue');
 const { validateCreateScan, validateUuidParam } = require('../middleware/validation');
 
@@ -66,12 +67,22 @@ router.post('/', authenticateToken, validateCreateScan, async (req, res) => {
     // Get max pages for user's plan
     const maxPages = await subscriptionService.getMaxPages(req.user.id);
 
+    // Check if this is a trial/onboarding scan
+    // Trial scan if: user has no paid subscription AND no completed scans
+    const userSub = await subscriptionService.getUserPlan(req.user.id);
+    const existingScans = await client.query(
+      'SELECT COUNT(*) as count FROM scans WHERE user_id = $1 AND status = $2',
+      [req.user.id, 'completed']
+    );
+    const hasCompletedScans = parseInt(existingScans.rows[0].count) > 0;
+    const isTrialScan = userSub.plan === 'free' && !hasCompletedScans;
+
     // Create scan record
     const scanResult = await client.query(
-      `INSERT INTO scans (website_id, user_id, status, started_at) 
-       VALUES ($1, $2, 'pending', CURRENT_TIMESTAMP) 
+      `INSERT INTO scans (website_id, user_id, status, started_at, is_trial_scan) 
+       VALUES ($1, $2, 'pending', CURRENT_TIMESTAMP, $3) 
        RETURNING id`,
-      [websiteId, req.user.id]
+      [websiteId, req.user.id, isTrialScan]
     );
 
     const scanId = scanResult.rows[0].id;
@@ -82,6 +93,17 @@ router.post('/', authenticateToken, validateCreateScan, async (req, res) => {
       await client.query(
         'UPDATE websites SET free_scan_used = TRUE WHERE id = $1',
         [websiteId]
+      );
+    }
+
+    // Update user trial scan state if this is a trial scan
+    if (isTrialScan) {
+      await client.query(
+        `UPDATE users 
+         SET trial_scan_state = 'trial_scan_active',
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1`,
+        [req.user.id]
       );
     }
 
@@ -437,6 +459,29 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
     }
 
     await client.query('COMMIT');
+
+    // Check if this is a trial scan and send email
+    const trialScanCheck = await pool.query(
+      'SELECT is_trial_scan, user_id FROM scans WHERE id = $1',
+      [scanId]
+    );
+    
+    if (trialScanCheck.rows.length > 0 && trialScanCheck.rows[0].is_trial_scan) {
+      const userId = trialScanCheck.rows[0].user_id;
+      // Update user state
+      await pool.query(
+        `UPDATE users 
+         SET trial_scan_state = 'trial_scan_viewed',
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1`,
+        [userId]
+      );
+      
+      // Send trial scan email (don't block on this)
+      emailService.sendTrialScanEmail(scanId, userId).catch(error => {
+        console.error('Failed to send trial scan email:', error);
+      });
+    }
 
     console.log(`✅ Scan ${scanId} completed: ${findings.length} findings, risk score: ${riskScore}, changed: ${hashComparison.changed}`);
   } catch (error) {

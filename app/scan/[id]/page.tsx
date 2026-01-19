@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import { api, Finding } from '@/lib/api';
@@ -143,10 +143,27 @@ export default function ScanPage() {
   const [error, setError] = useState<string | null>(null);
   const [scanStartTime, setScanStartTime] = useState<number | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
+  
+  // Use refs to track latest state values (avoids stale closure issues in polling)
+  const reportRef = useRef(report);
+  const reportLoadingRef = useRef(reportLoading);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Keep refs in sync with state
+  useEffect(() => { reportRef.current = report; }, [report]);
+  useEffect(() => { reportLoadingRef.current = reportLoading; }, [reportLoading]);
 
   useEffect(() => {
     loadScan();
     loadSubscription();
+    
+    // Cleanup on unmount
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+    };
   }, [scanId]);
 
   const loadSubscription = async () => {
@@ -171,20 +188,40 @@ export default function ScanPage() {
     }
   }, [scan?.status, scanStartTime]);
 
+  // Start/stop polling based on scan status
   useEffect(() => {
     if (scan?.status === 'pending' || scan?.status === 'running') {
       setPolling(true);
-      // Poll more frequently (every 1.5 seconds) for faster UI updates
-      const interval = setInterval(() => {
-        loadScan(true); // Pass true to indicate this is a poll
-      }, 1500);
+      
+      // Clear any existing interval first
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+      
+      // Poll every 1 second for faster UI updates
+      pollIntervalRef.current = setInterval(() => {
+        loadScan(true);
+      }, 1000);
 
       return () => {
-        clearInterval(interval);
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+        }
         setPolling(false);
       };
-    } else if (scan?.status === 'completed' && !report && !reportLoading) {
-      loadReport();
+    } else if (scan?.status === 'completed') {
+      // Stop polling when completed
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+      setPolling(false);
+      
+      // Load report if not already loaded/loading (use refs to avoid stale closure)
+      if (!reportRef.current && !reportLoadingRef.current) {
+        loadReport();
+      }
     }
   }, [scan?.status]);
 
@@ -198,9 +235,10 @@ export default function ScanPage() {
       setScan(data.scan);
       
       // Clear any previous errors on successful load
-      if (error) setError(null);
+      setError(null);
       
-      if (data.scan.status === 'completed' && !report && !reportLoading) {
+      // If scan just completed, immediately load report (use refs for latest state)
+      if (data.scan.status === 'completed' && !reportRef.current && !reportLoadingRef.current) {
         loadReport();
       }
     } catch (error: any) {
@@ -215,10 +253,15 @@ export default function ScanPage() {
   };
 
   const loadReport = async () => {
+    // Prevent duplicate calls using ref
+    if (reportLoadingRef.current) return;
+    
     try {
       setReportLoading(true);
+      reportLoadingRef.current = true;
       const data = await api.getReport(scanId);
       setReport(data.report);
+      reportRef.current = data.report;
       // Clear any errors on success
       setError(null);
     } catch (error: any) {
@@ -229,6 +272,7 @@ export default function ScanPage() {
       }
     } finally {
       setReportLoading(false);
+      reportLoadingRef.current = false;
     }
   };
 

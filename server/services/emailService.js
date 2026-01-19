@@ -729,6 +729,158 @@ class EmailService {
       return { success: false, error: error.message };
     }
   }
+
+  async sendTrialScanEmail(scanId, userId) {
+    try {
+      // Get user and scan info
+      const scanResult = await pool.query(
+        `SELECT s.*, w.url, w.domain, u.email, u.name, s.is_trial_scan
+         FROM scans s
+         JOIN websites w ON s.website_id = w.id
+         JOIN users u ON s.user_id = u.id
+         WHERE s.id = $1 AND s.user_id = $2`,
+        [scanId, userId]
+      );
+
+      if (scanResult.rows.length === 0) {
+        throw new Error('Scan not found');
+      }
+
+      const scan = scanResult.rows[0];
+
+      if (scan.status !== 'completed') {
+        throw new Error('Scan not completed yet');
+      }
+
+      // Get first finding for the email
+      const findingsResult = await pool.query(
+        `SELECT f.*, l.name as law_name
+         FROM findings f
+         JOIN laws l ON f.law_id = l.id
+         WHERE f.scan_id = $1
+         ORDER BY 
+           CASE f.severity WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+           f.created_at
+         LIMIT 1`,
+        [scanId]
+      );
+
+      const sampleFinding = findingsResult.rows[0];
+
+      // Get risk breakdown
+      const breakdownResult = await pool.query(
+        `SELECT 
+           COUNT(*) FILTER (WHERE severity = 'high' AND finding_type = 'privacy') as privacy_high,
+           COUNT(*) FILTER (WHERE severity = 'medium' AND finding_type = 'privacy') as privacy_medium,
+           COUNT(*) FILTER (WHERE severity = 'high' AND finding_type = 'accessibility') as ada_high,
+           COUNT(*) FILTER (WHERE severity = 'medium' AND finding_type = 'accessibility') as ada_medium,
+           COUNT(*) as total_findings
+         FROM findings
+         WHERE scan_id = $1`,
+        [scanId]
+      );
+      
+      const breakdown = breakdownResult.rows[0];
+
+      // Prepare email with anti-churn messaging
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: scan.email,
+        subject: `⚠️ Your site has ${scan.risk_score} compliance risks - Protection needed`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+            <div style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
+              <h1 style="color: white; margin: 0; font-size: 28px;">⚠️ Your Site Is Exposed</h1>
+            </div>
+            
+            <div style="background: #fff; padding: 30px; border: 2px solid #ef4444; border-top: none; border-radius: 0 0 10px 10px;">
+              <p style="font-size: 18px; color: #1f2937; margin-top: 0;">
+                Hi ${scan.name || 'there'},
+              </p>
+              
+              <p style="font-size: 16px; color: #374151; line-height: 1.6;">
+                We just scanned <strong>${scan.domain}</strong> and found <strong style="color: #ef4444;">${scan.risk_score} compliance risks</strong> that could expose you to legal action.
+              </p>
+
+              <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 20px; margin: 25px 0; border-radius: 5px;">
+                <h2 style="color: #dc2626; margin-top: 0; font-size: 20px;">🚨 Critical Finding</h2>
+                ${sampleFinding ? `
+                  <p style="margin: 10px 0; color: #374151;">
+                    <strong>${sampleFinding.description}</strong><br>
+                    <span style="color: #6b7280; font-size: 14px;">
+                      Applies to: ${sampleFinding.law_name || 'Multiple regulations'}<br>
+                      Severity: <span style="color: ${sampleFinding.severity === 'high' ? '#ef4444' : sampleFinding.severity === 'medium' ? '#f59e0b' : '#3b82f6'}">${sampleFinding.severity.toUpperCase()}</span>
+                    </span>
+                  </p>
+                ` : ''}
+              </div>
+
+              <div style="background: #1f2937; color: white; padding: 20px; border-radius: 8px; margin: 25px 0;">
+                <h3 style="margin-top: 0; color: #ef4444;">❌ Protection Status: INACTIVE</h3>
+                <ul style="list-style: none; padding: 0; margin: 10px 0;">
+                  <li style="padding: 5px 0;">❌ Continuous monitoring: OFF</li>
+                  <li style="padding: 5px 0;">❌ Legal change alerts: OFF</li>
+                  <li style="padding: 5px 0;">❌ Risk tracking: OFF</li>
+                </ul>
+                <p style="margin: 15px 0 0 0; font-size: 14px; color: #d1d5db;">
+                  <strong>Warning:</strong> This scan only reflects your site at one moment in time. 
+                  New risks can appear without your knowledge, and you won't be alerted to legal changes.
+                </p>
+              </div>
+
+              <div style="background: #f3f4f6; padding: 20px; border-radius: 8px; margin: 25px 0;">
+                <h3 style="margin-top: 0; color: #1f2937;">Risk Breakdown</h3>
+                <p style="margin: 10px 0; color: #374151;">
+                  <strong>Total Issues:</strong> ${breakdown.total_findings}<br>
+                  <strong>Privacy Risks:</strong> ${(parseInt(breakdown.privacy_high || 0) + parseInt(breakdown.privacy_medium || 0))} detected<br>
+                  <strong>ADA/Accessibility:</strong> ${(parseInt(breakdown.ada_high || 0) + parseInt(breakdown.ada_medium || 0))} violations
+                </p>
+              </div>
+
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard/onboarding" 
+                   style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); 
+                          color: white; 
+                          padding: 16px 32px; 
+                          text-decoration: none; 
+                          border-radius: 8px; 
+                          display: inline-block;
+                          font-weight: bold;
+                          font-size: 16px;
+                          box-shadow: 0 4px 6px rgba(239, 68, 68, 0.3);">
+                  🔒 Activate Protection Now
+                </a>
+              </div>
+
+              <p style="color: #6b7280; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+                This was a <strong>free trial scan</strong>. To see all detected issues, step-by-step fixes, 
+                and enable continuous protection, upgrade to a Sentinel plan.
+              </p>
+
+              <p style="color: #9ca3af; font-size: 12px; margin-top: 40px; border-top: 1px solid #e5e7eb; padding-top: 20px;">
+                <strong>Important:</strong> This scan provides automated risk indicators for informational purposes only 
+                and does not constitute legal advice. Consult with a licensed attorney for legal compliance guidance.
+              </p>
+            </div>
+          </div>
+        `,
+      };
+
+      // Send email
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Trial scan email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        // Development mode - log to console
+        console.log('Trial scan email would be sent:', JSON.stringify(mailOptions, null, 2));
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send trial scan email error:', error);
+      throw error;
+    }
+  }
 }
 
 module.exports = new EmailService();

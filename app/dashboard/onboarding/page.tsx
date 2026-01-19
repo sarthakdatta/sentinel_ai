@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 
@@ -66,6 +66,24 @@ const LoadingSpinner = () => (
   </svg>
 );
 
+const LockIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+  </svg>
+);
+
+const XCircleIcon = ({ className = "w-5 h-5" }: { className?: string }) => (
+  <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
+const CheckCircleIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+  </svg>
+);
+
 interface OnboardingData {
   companyName: string;
   industry: string;
@@ -109,7 +127,13 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [scanResult, setScanResult] = useState<any>(null);
+  const [scanReport, setScanReport] = useState<any>(null);
   const [scanProgress, setScanProgress] = useState(0);
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeTrigger, setUpgradeTrigger] = useState<string | null>(null);
+  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const pollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const [data, setData] = useState<OnboardingData>({
     companyName: '',
@@ -123,6 +147,16 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     loadUser();
+    
+    // Cleanup intervals on unmount
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+      }
+    };
   }, []);
 
   const loadUser = async () => {
@@ -161,26 +195,128 @@ export default function OnboardingPage() {
     setLoading(true);
     setError(null);
     setScanProgress(0);
+    setScanId(null);
+    setScanResult(null);
+    setScanReport(null);
 
     try {
-      // Simulate progress during scan
-      const progressInterval = setInterval(() => {
-        setScanProgress(prev => Math.min(prev + 10, 90));
-      }, 500);
-
-      const result = await api.createScan(data.websiteUrl);
-      
-      clearInterval(progressInterval);
-      setScanProgress(100);
-      
-      // Store scan result for results tour
+      // Create the scan
+      const result = await api.createScan(data.websiteUrl, data.companyName || undefined);
+      const scanIdToPoll = result.scan.id;
+      setScanId(scanIdToPoll);
       setScanResult(result);
       
-      // Move to results tour
-      setTimeout(() => {
-        setCurrentStep(4);
-        setLoading(false);
-      }, 500);
+      // Start polling for scan completion
+      setScanProgress(10);
+      
+      let progressCounter = 10;
+      let isCompleted = false; // Track completion to prevent race conditions
+      
+      // Poll function - can be called directly
+      const pollScan = async () => {
+        if (isCompleted) return;
+        
+        try {
+          const scanData = await api.getScan(scanIdToPoll);
+          const status = scanData?.scan?.status;
+          
+          // Update progress based on status
+          if (status === 'pending') {
+            setScanProgress(20);
+            progressCounter = 20;
+          } else if (status === 'running') {
+            // Gradual progress increments
+            progressCounter = Math.min(progressCounter + 3, 85);
+            setScanProgress(progressCounter);
+          } else if (status === 'completed') {
+            // Mark as completed immediately to prevent duplicate processing
+            isCompleted = true;
+            
+            // Clear intervals immediately
+            if (pollIntervalRef.current) {
+              clearInterval(pollIntervalRef.current);
+              pollIntervalRef.current = null;
+            }
+            if (pollTimeoutRef.current) {
+              clearTimeout(pollTimeoutRef.current);
+              pollTimeoutRef.current = null;
+            }
+            
+            setScanProgress(100);
+            setScanResult(scanData);
+            
+            // Load the full report with findings
+            try {
+              const reportData = await api.getReport(scanIdToPoll);
+              setScanReport(reportData.report);
+            } catch (reportError) {
+              console.error('Failed to load report:', reportError);
+            }
+            
+            // Move to results tour immediately
+            setCurrentStep(4);
+            setLoading(false);
+            return;
+          } else if (status === 'failed') {
+            isCompleted = true;
+            
+            if (pollIntervalRef.current) {
+              clearInterval(pollIntervalRef.current);
+              pollIntervalRef.current = null;
+            }
+            if (pollTimeoutRef.current) {
+              clearTimeout(pollTimeoutRef.current);
+              pollTimeoutRef.current = null;
+            }
+            setError('Scan failed. Please try again.');
+            setLoading(false);
+            return;
+          }
+        } catch (pollError: any) {
+          // Continue polling even if there's an error (scan might still be processing)
+          console.error('Poll error:', pollError);
+        }
+      };
+      
+      // Poll every 2 seconds for updates
+      pollIntervalRef.current = setInterval(pollScan, 2000);
+      
+      // Also poll immediately after a short delay
+      setTimeout(pollScan, 1000);
+      
+      // Safety timeout - if scan takes too long, try final fetch and show results
+      pollTimeoutRef.current = setTimeout(async () => {
+        if (isCompleted) return; // Already handled
+        
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+        }
+        
+        // Try one final fetch
+        try {
+          const scanData = await api.getScan(scanIdToPoll);
+          setScanResult(scanData);
+          
+          if (scanData?.scan?.status === 'completed') {
+            try {
+              const reportData = await api.getReport(scanIdToPoll);
+              setScanReport(reportData.report);
+            } catch (e) {}
+            setCurrentStep(4);
+            setLoading(false);
+          } else {
+            // Scan still not complete after timeout - redirect to dashboard
+            setError('Scan is taking longer than expected. You can view results on your dashboard.');
+            setLoading(false);
+          }
+        } catch (e) {
+          setError('Scan is taking longer than expected. You can view results on your dashboard.');
+          setLoading(false);
+        }
+        pollTimeoutRef.current = null;
+      }, 180000); // 3 minute timeout
+      
     } catch (err: any) {
       setError(err.message || 'Failed to scan website');
       setLoading(false);
@@ -189,7 +325,7 @@ export default function OnboardingPage() {
 
   const saveOnboardingProgress = async () => {
     try {
-      await api.request('/api/users/onboarding', {
+      await api.request('/api/auth/onboarding', {
         method: 'POST',
         body: JSON.stringify({
           step: currentStep,
@@ -208,8 +344,8 @@ export default function OnboardingPage() {
     if (currentStep < 6) {
       setCurrentStep(currentStep + 1);
     } else {
-      // Complete onboarding
-      router.push('/dashboard');
+      // Complete onboarding - redirect to plans
+      router.push('/plans?onboarding_complete=true');
     }
   };
 
@@ -220,13 +356,50 @@ export default function OnboardingPage() {
   };
 
   const handleSkip = () => {
-    router.push('/dashboard');
+    router.push('/plans');
+  };
+
+  const handleUpgradeTrigger = (trigger: string) => {
+    setUpgradeTrigger(trigger);
+    setShowUpgradeModal(true);
+  };
+
+  const goToUpgrade = () => {
+    setShowUpgradeModal(false);
+    router.push('/plans?onboarding_scan=true');
   };
 
   const goToScanResults = () => {
-    if (scanResult?.scan?.id) {
-      router.push(`/scan/${scanResult.scan.id}`);
-    }
+    // This should trigger upgrade modal since it's a trial scan
+    handleUpgradeTrigger('view_full_report');
+  };
+  
+  // Get visible findings (1-2 fully visible, rest titles only)
+  const getVisibleFindings = () => {
+    if (!scanReport) return { visible: [], titles: [] };
+    
+    const privacyFindings = scanReport.privacy_risk_indicators?.findings || [];
+    const accessibilityFindings = scanReport.accessibility_risk_indicators?.findings || [];
+    const allFindings = [...privacyFindings, ...accessibilityFindings].slice(0, 10);
+    
+    // Show first 1-2 fully, rest just titles
+    const visible = allFindings.slice(0, Math.min(2, allFindings.length));
+    const titles = allFindings.slice(2);
+    
+    return { visible, titles };
+  };
+
+  // Get risk category breakdown
+  const getRiskBreakdown = () => {
+    if (!scanReport) return {};
+    
+    return {
+      privacy: scanReport.privacy_risk_indicators?.total || 0,
+      accessibility: scanReport.accessibility_risk_indicators?.total || 0,
+      cookies: scanReport.detailed_findings?.cookie_consent?.length || 0,
+      dataHandling: scanReport.detailed_findings?.data_handling?.length || 0,
+      legal: scanReport.detailed_findings?.legal_red_flags?.length || 0,
+    };
   };
 
   const stepIcons = [
@@ -470,78 +643,299 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* Step 4: Results Tour */}
+          {/* Step 4: Limited Trial Scan Results */}
           {currentStep === 4 && (
             <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-6">
-                {scanResult ? 'Great news! Your scan is complete.' : 'Here\'s what your compliance report looks like.'}
-              </p>
+              {/* Progress Framing */}
+              <div className="text-center mb-6">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/20 border border-amber-500/30 mb-4">
+                  <span className="text-amber-300 text-sm font-medium">Step 1 of 4: Initial Detection Complete</span>
+                </div>
+                <p className="text-slate-300 text-lg mb-2">
+                  Your site has <span className="text-red-400 font-bold">
+                    {scanResult?.scan?.risk_score ?? scanReport?.executive_summary?.risk_score ?? 0} compliance risks
+                  </span>
+                </p>
+                <p className="text-slate-400 text-sm">
+                  This scan reflects your site <span className="text-white font-medium">at this moment only</span>
+                </p>
+              </div>
 
-              {scanResult && (
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
-                    <div className="text-3xl font-bold text-white mb-1">
-                      {scanResult.scan?.risk_score || 0}
-                    </div>
-                    <div className="text-sm text-slate-400">Risk Score</div>
+              {/* Protection Status Panel */}
+              <div className="p-6 rounded-xl bg-red-500/10 border-2 border-red-500/30 mb-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                    <XCircleIcon />
                   </div>
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
-                    <div className="text-3xl font-bold text-white mb-1">
-                      {scanResult.scan?.findings_count || 0}
-                    </div>
-                    <div className="text-sm text-slate-400">Issues Found</div>
+                  <h3 className="font-display text-xl text-white">Protection Status: Inactive</h3>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-300 flex items-center gap-2">
+                      <XCircleIcon className="w-4 h-4 text-red-400" />
+                      Continuous monitoring
+                    </span>
+                    <span className="text-red-400 font-medium">OFF</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-300 flex items-center gap-2">
+                      <XCircleIcon className="w-4 h-4 text-red-400" />
+                      Legal change alerts
+                    </span>
+                    <span className="text-red-400 font-medium">OFF</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-300 flex items-center gap-2">
+                      <XCircleIcon className="w-4 h-4 text-red-400" />
+                      Risk tracking
+                    </span>
+                    <span className="text-red-400 font-medium">OFF</span>
                   </div>
                 </div>
-              )}
-
-              <div className="space-y-4">
-                <h3 className="font-medium text-white">What each finding includes:</h3>
-                
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center text-sm font-medium">
-                      H
-                    </div>
-                    <div>
-                      <div className="font-medium text-white">Severity Level</div>
-                      <div className="text-sm text-slate-400">High, Medium, or Low priority</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-sage-500/20 text-sage-400 flex items-center justify-center">
-                      📋
-                    </div>
-                    <div>
-                      <div className="font-medium text-white">Law Mapping</div>
-                      <div className="text-sm text-slate-400">Which laws apply (ADA, GDPR, CCPA, etc.)</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
-                      🔧
-                    </div>
-                    <div>
-                      <div className="font-medium text-white">Remediation Steps</div>
-                      <div className="text-sm text-slate-400">Exactly how to fix each issue</div>
-                    </div>
-                  </div>
-                </div>
+                <p className="mt-4 text-sm text-red-200/80 border-t border-red-500/30 pt-4">
+                  ⚠️ <strong>Your site is currently exposed.</strong> This scan only reflects your site at this moment in time. 
+                  New risks can appear at any time without your knowledge.
+                </p>
               </div>
 
               {scanResult && (
-                <button
-                  onClick={goToScanResults}
-                  className="w-full mt-4 px-6 py-3 rounded-xl border border-sage-500 text-sage-400 font-medium hover:bg-sage-500/10 transition-colors"
-                >
-                  View Full Report →
-                </button>
+                <>
+                  {/* Risk Overview - Always Visible */}
+                  <div className="grid grid-cols-2 gap-4 mb-6">
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
+                      <div className="text-3xl font-bold text-white mb-1">
+                        {scanResult.scan?.risk_score ?? scanReport?.executive_summary?.risk_score ?? 0}
+                      </div>
+                      <div className="text-sm text-slate-400">Risk Score</div>
+                    </div>
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
+                      <div className="text-3xl font-bold text-white mb-1">
+                        {scanResult.scan?.findings_count ?? scanReport?.executive_summary?.total_findings ?? 
+                          ((scanReport?.privacy_risk_indicators?.total || 0) + (scanReport?.accessibility_risk_indicators?.total || 0))}
+                      </div>
+                      <div className="text-sm text-slate-400">Issues Detected</div>
+                    </div>
+                  </div>
+
+                  {/* Risk Category Breakdown - Always Visible */}
+                  {(() => {
+                    const breakdown = getRiskBreakdown();
+                    return (
+                      <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
+                        <h3 className="font-medium text-white mb-4">Risk Category Breakdown</h3>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-300">Privacy Risks</span>
+                            <span className="text-white font-medium">{breakdown.privacy}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-300">ADA/WCAG Issues</span>
+                            <span className="text-white font-medium">{breakdown.accessibility}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-300">Cookie Compliance</span>
+                            <span className="text-white font-medium">{breakdown.cookies}</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-300">Data Handling</span>
+                            <span className="text-white font-medium">{breakdown.dataHandling}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Fully Visible Issues (1-2) */}
+                  {(() => {
+                    const { visible } = getVisibleFindings();
+                    if (visible.length === 0) return null;
+                    
+                    return (
+                      <div className="space-y-3 mb-6">
+                        <h3 className="font-medium text-white">Detected Issues</h3>
+                        {visible.map((finding: any, idx: number) => (
+                          <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10">
+                            <div className="flex items-start gap-3 mb-2">
+                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-medium ${
+                                finding.severity === 'high' ? 'bg-red-500/20 text-red-400' :
+                                finding.severity === 'medium' ? 'bg-amber-500/20 text-amber-400' :
+                                'bg-blue-500/20 text-blue-400'
+                              }`}>
+                                {finding.severity === 'high' ? 'H' : finding.severity === 'medium' ? 'M' : 'L'}
+                              </div>
+                              <div className="flex-1">
+                                <div className="font-medium text-white mb-1">{finding.description}</div>
+                                <div className="text-sm text-slate-400 mb-2">
+                                  Applies to: {finding.law_name || 'Multiple regulations'}
+                                </div>
+                                {/* Show only first bullet of remediation */}
+                                {finding.remediation && (
+                                  <div className="text-sm text-slate-300">
+                                    <span className="font-medium">Fix:</span> {finding.remediation.split('\n')[0]}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            {/* Locked: Full explanation */}
+                            <div 
+                              onClick={() => handleUpgradeTrigger('view_full_fix')}
+                              className="mt-3 pt-3 border-t border-white/10 cursor-pointer group"
+                            >
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-slate-400 group-hover:text-white transition-colors">
+                                  🔒 Full legal risk explanation & step-by-step fixes
+                                </span>
+                                <span className="text-sage-400 group-hover:text-sage-300 transition-colors">
+                                  Unlock →
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  {/* All Issues List (Titles Only) - Locked */}
+                  {(() => {
+                    const { titles } = getVisibleFindings();
+                    if (titles.length === 0) return null;
+                    
+                    return (
+                      <div className="relative mb-6">
+                        <div className="p-4 rounded-xl bg-white/5 border border-white/10 opacity-60 blur-sm pointer-events-none">
+                          <h3 className="font-medium text-white mb-3">All Detected Issues</h3>
+                          <ul className="space-y-2">
+                            {titles.map((finding: any, idx: number) => (
+                              <li key={idx} className="text-sm text-slate-300 flex items-center gap-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                                {finding.description || finding.finding_type}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div 
+                          onClick={() => handleUpgradeTrigger('view_all_issues')}
+                          className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-xl cursor-pointer flex items-center justify-center hover:bg-white/90 transition z-10"
+                        >
+                          <div className="text-center p-4">
+                            <LockIcon />
+                            <p className="text-sm text-slate-700 mt-2 font-medium">
+                              Unlock all {titles.length} issues
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Locked Features */}
+                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
+                    <h3 className="font-medium text-white mb-4">Step 2 of 4: Full Risk Analysis</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <span className="text-slate-300">📊 Detailed risk breakdown by page</span>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <span className="text-slate-300">📋 Complete legal compliance mapping</span>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
+                    <h3 className="font-medium text-white mb-4">Step 3 of 4: Fix Guidance</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <span className="text-slate-300">🔧 Step-by-step remediation instructions</span>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <span className="text-slate-300">💾 Auto-generated compliance reports</span>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
+                    <h3 className="font-medium text-white mb-4">Step 4 of 4: Continuous Protection</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <label className="text-slate-300 cursor-not-allowed">
+                          <input type="checkbox" disabled className="mr-2" /> Enable weekly scans
+                        </label>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <label className="text-slate-300 cursor-not-allowed">
+                          <input type="checkbox" disabled className="mr-2" /> Enable lawsuit-risk alerts
+                        </label>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm opacity-60">
+                        <label className="text-slate-300 cursor-not-allowed">
+                          <input type="checkbox" disabled className="mr-2" /> Enable compliance reports
+                        </label>
+                        <span className="text-slate-500">🔒 Locked</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CTA */}
+                  <button
+                    onClick={() => handleUpgradeTrigger('activate_protection')}
+                    className="w-full mt-6 px-6 py-4 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-medium hover:from-red-600 hover:to-red-700 transition-colors text-lg shadow-lg shadow-red-500/20"
+                  >
+                    🔒 Activate Protection Now
+                  </button>
+                </>
               )}
+            </div>
+          )}
+
+          {/* Upgrade Modal */}
+          {showUpgradeModal && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-md w-full p-8 shadow-2xl">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
+                    <XCircleIcon />
+                  </div>
+                  <h2 className="font-display text-2xl text-slate-900 mb-2">Your Site Is Unprotected</h2>
+                  <p className="text-slate-600">
+                    {upgradeTrigger === 'view_full_report' && 'Get full access to all detected risks and fixes'}
+                    {upgradeTrigger === 'view_full_fix' && 'See step-by-step remediation instructions for this issue'}
+                    {upgradeTrigger === 'view_all_issues' && 'View all detected compliance issues in detail'}
+                    {upgradeTrigger === 'activate_protection' && 'Enable continuous monitoring and legal alerts'}
+                    {!upgradeTrigger && 'Upgrade to unlock full protection'}
+                  </p>
+                </div>
+                <div className="space-y-3 mb-6">
+                  <div className="p-3 bg-red-50 rounded-lg text-sm">
+                    <p className="text-red-800 font-medium">⚠️ Without protection:</p>
+                    <ul className="text-red-700 mt-1 space-y-1 list-disc list-inside">
+                      <li>New risks can appear without your knowledge</li>
+                      <li>You won't be alerted to legal changes</li>
+                      <li>Your site remains exposed to lawsuits</li>
+                    </ul>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowUpgradeModal(false)}
+                    className="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition-colors"
+                  >
+                    Maybe Later
+                  </button>
+                  <button
+                    onClick={goToUpgrade}
+                    className="flex-1 px-4 py-3 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 transition-colors"
+                  >
+                    Activate Protection
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -604,60 +998,126 @@ export default function OnboardingPage() {
           {/* Step 6: Plan Selection */}
           {currentStep === 6 && (
             <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-6">
+              <p className="text-slate-300 text-center mb-2">
                 Choose the plan that fits your compliance needs.
               </p>
+              
+              {/* Annual savings badge */}
+              <div className="flex justify-center mb-4">
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-500/30">
+                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span className="text-sm font-medium text-emerald-300">Annual billing saves 17%</span>
+                </div>
+              </div>
 
               <div className="grid gap-4">
                 {[
                   {
+                    id: 'basic',
                     name: 'Basic',
-                    price: '$29.99/mo',
-                    features: ['50 pages', 'ADA scanning only', '2 scans/month'],
+                    annualPrice: '$24',
+                    monthlyPrice: '$29.99',
+                    annualTotal: '$299.90/year',
+                    savings: '$60',
+                    features: ['50 pages', 'ADA scanning', '2 scans/month'],
                     recommended: false,
                   },
                   {
+                    id: 'pro',
                     name: 'Pro',
-                    price: '$79.99/mo',
-                    features: ['200 pages', 'ADA + Privacy', 'Weekly scans', 'Email alerts'],
+                    annualPrice: '$66',
+                    monthlyPrice: '$79.99',
+                    annualTotal: '$799.90/year',
+                    savings: '$160',
+                    features: ['200 pages', 'ADA + Privacy', 'Weekly scans', 'Alerts'],
                     recommended: true,
                   },
                   {
+                    id: 'agency',
                     name: 'Agency',
-                    price: '$199/mo',
-                    features: ['10 websites', '500 pages each', 'Team access', 'Client reports'],
+                    annualPrice: '$165',
+                    monthlyPrice: '$199',
+                    annualTotal: '$1,990/year',
+                    savings: '$398',
+                    features: ['10 websites', '500 pages', 'Team access'],
                     recommended: false,
                   },
                 ].map(plan => (
                   <button
                     key={plan.name}
-                    onClick={() => router.push('/dashboard/plans')}
-                    className={`p-4 rounded-xl border text-left transition-all relative ${
+                    onClick={async () => {
+                      setLoading(true);
+                      try {
+                        const result = await api.createCheckoutSession(plan.id, 'annual');
+                        window.location.href = result.url;
+                      } catch (error: any) {
+                        setError(error.message || 'Failed to create checkout session');
+                        setLoading(false);
+                      }
+                    }}
+                    disabled={loading}
+                    className={`p-5 rounded-xl border text-left transition-all relative ${
                       plan.recommended
-                        ? 'border-sage-500 bg-sage-500/10'
+                        ? 'border-sage-500 bg-sage-500/10 ring-1 ring-sage-500/50'
                         : 'border-white/20 bg-white/5 hover:bg-white/10'
-                    }`}
+                    } disabled:opacity-50`}
                   >
                     {plan.recommended && (
-                      <span className="absolute -top-2 right-4 px-2 py-0.5 text-xs bg-sage-500 text-white rounded-full">
-                        Recommended
+                      <span className="absolute -top-2.5 right-4 px-3 py-1 text-xs font-medium bg-sage-500 text-white rounded-full">
+                        Most Popular
                       </span>
                     )}
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <div className="font-medium text-white text-lg">{plan.name}</div>
-                        <div className="text-sm text-slate-400 mt-1">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-semibold text-white text-lg">{plan.name}</span>
+                          <span className="px-2 py-0.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 rounded-full">
+                            Save {plan.savings}
+                          </span>
+                        </div>
+                        <div className="text-sm text-slate-400">
                           {plan.features.join(' • ')}
                         </div>
                       </div>
-                      <div className="text-xl font-bold text-white">{plan.price}</div>
+                      <div className="text-right ml-4">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-bold text-white">{plan.annualPrice}</span>
+                          <span className="text-slate-400 text-sm">/mo</span>
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          <span className="line-through">{plan.monthlyPrice}/mo</span>
+                        </div>
+                        <div className="text-xs text-slate-400 mt-0.5">
+                          Billed {plan.annualTotal}
+                        </div>
+                      </div>
                     </div>
                   </button>
                 ))}
               </div>
 
-              <p className="text-center text-sm text-slate-400">
-                Not sure? Start with a free trial and upgrade anytime.
+              {/* Continue with Free option */}
+              <div className="pt-4 border-t border-white/10">
+                <button
+                  onClick={() => router.push('/dashboard')}
+                  className="w-full p-4 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-left transition-all group"
+                >
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <div className="font-medium text-slate-300 group-hover:text-white transition-colors">Continue with Free</div>
+                      <div className="text-sm text-slate-500">
+                        1 scan only • 10 pages • No monitoring
+                      </div>
+                    </div>
+                    <div className="text-slate-500">$0</div>
+                  </div>
+                </button>
+              </div>
+
+              <p className="text-center text-xs text-slate-500">
+                Prices shown with annual billing. Cancel anytime.
               </p>
             </div>
           )}
@@ -672,24 +1132,31 @@ export default function OnboardingPage() {
               Back
             </button>
             
-            <button
-              onClick={currentStep === 3 && !scanResult ? handleScan : nextStep}
-              disabled={loading}
-              className="px-8 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors flex items-center gap-2 disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <LoadingSpinner />
-                  Scanning...
-                </>
-              ) : currentStep === 6 ? (
-                <>Go to Dashboard <ArrowRightIcon /></>
-              ) : currentStep === 3 && !scanResult ? (
-                <>Scan Now <ArrowRightIcon /></>
-              ) : (
-                <>Continue <ArrowRightIcon /></>
-              )}
-            </button>
+            {currentStep === 6 ? (
+              <button
+                onClick={() => router.push('/plans')}
+                className="px-8 py-3 rounded-xl border border-white/30 text-white font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
+              >
+                Compare All Plans <ArrowRightIcon />
+              </button>
+            ) : (
+              <button
+                onClick={currentStep === 3 && !scanResult ? handleScan : nextStep}
+                disabled={loading}
+                className="px-8 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors flex items-center gap-2 disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <LoadingSpinner />
+                    Scanning...
+                  </>
+                ) : currentStep === 3 && !scanResult ? (
+                  <>Scan Now <ArrowRightIcon /></>
+                ) : (
+                  <>Continue <ArrowRightIcon /></>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </div>

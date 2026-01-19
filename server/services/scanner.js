@@ -1,11 +1,14 @@
 const { chromium } = require('playwright');
 const cheerio = require('cheerio');
 const AccessibilityEngine = require('./accessibilityEngine');
+const trackerDatabase = require('./trackerDatabase');
+const CookieClassifier = require('./cookieClassifier');
 
 class WebsiteScanner {
   constructor() {
     this.browser = null;
     this.accessibilityEngine = new AccessibilityEngine();
+    this.cookieClassifier = new CookieClassifier();
   }
 
   async init() {
@@ -98,6 +101,9 @@ class WebsiteScanner {
       images: [],
       headers: {},
       metadata: {},
+      networkRequests: [], // Capture all network requests for tracker detection
+      thirdPartyDomains: new Set(), // Track third-party connections
+      trackers: [], // Detected trackers from network analysis
       crawlStats: {
         pagesScanned: 0,
         pagesSkipped: 0,
@@ -105,6 +111,59 @@ class WebsiteScanner {
         totalLinksFound: 0,
       },
     };
+    
+    // Set up network request interception for tracker detection
+    const baseDomainForTracking = baseDomain;
+    page.on('request', (request) => {
+      try {
+        const requestUrl = request.url();
+        const requestDomain = new URL(requestUrl).hostname;
+        
+        // Check if it's a third-party request
+        if (!this.isSameDomain(requestDomain, baseDomainForTracking)) {
+          scanData.thirdPartyDomains.add(requestDomain);
+          
+          // Check against tracker database
+          const trackerMatch = trackerDatabase.matchDomain(requestDomain);
+          if (trackerMatch && trackerMatch.matched) {
+            const existingTracker = scanData.trackers.find(t => t.domain === trackerMatch.domain);
+            if (!existingTracker) {
+              scanData.trackers.push({
+                domain: trackerMatch.domain,
+                category: trackerMatch.category,
+                description: trackerMatch.description,
+                url: requestUrl,
+                resourceType: request.resourceType(),
+              });
+            }
+          }
+          
+          // Also check the full URL for script patterns
+          const scriptMatch = trackerDatabase.matchScript(requestUrl);
+          if (scriptMatch && scriptMatch.matched) {
+            const existingScript = scanData.trackers.find(t => t.name === scriptMatch.name);
+            if (!existingScript) {
+              scanData.trackers.push({
+                name: scriptMatch.name,
+                category: scriptMatch.category,
+                severity: scriptMatch.severity,
+                url: requestUrl,
+                resourceType: request.resourceType(),
+              });
+            }
+          }
+        }
+        
+        // Store network request for analysis
+        scanData.networkRequests.push({
+          url: requestUrl,
+          resourceType: request.resourceType(),
+          method: request.method(),
+        });
+      } catch (err) {
+        // Ignore invalid URLs
+      }
+    });
 
     // Track visited URLs (normalized - without fragments and query params for deduplication)
     const visited = new Set();
@@ -345,8 +404,26 @@ class WebsiteScanner {
       // Extract cookies from all pages
       const cookies = await context.cookies();
       scanData.cookies = cookies;
-
+      
+      // Classify all cookies for privacy analysis
+      const siteDomain = baseDomain;
+      scanData.cookieAnalysis = this.cookieClassifier.classifyAll(cookies, siteDomain);
+      
+      // Analyze all scripts for trackers
+      const allScripts = [];
+      for (const pageKey in scanData.pages) {
+        const page = scanData.pages[pageKey];
+        if (page.scripts) {
+          allScripts.push(...page.scripts);
+        }
+      }
+      scanData.scriptAnalysis = trackerDatabase.analyzeScripts(allScripts);
+      
+      // Convert Sets to arrays for JSON serialization
+      scanData.thirdPartyDomains = Array.from(scanData.thirdPartyDomains);
+      
       console.log(`Crawl completed: ${scanData.crawlStats.pagesScanned} pages scanned, ${scanData.crawlStats.pagesFailed} failed, ${scanData.crawlStats.pagesSkipped} skipped`);
+      console.log(`Trackers detected: ${scanData.trackers.length}, Third-party domains: ${scanData.thirdPartyDomains.length}, Cookies: ${scanData.cookies.length}`);
 
     } catch (error) {
       console.error('Scan error:', error);
@@ -628,6 +705,16 @@ class WebsiteScanner {
     } catch {
       return false;
     }
+  }
+  
+  // Check if two domains are the same (including subdomains)
+  isSameDomain(domain1, domain2) {
+    const d1 = domain1.toLowerCase();
+    const d2 = domain2.toLowerCase();
+    
+    return d1 === d2 || 
+           d1.endsWith('.' + d2) || 
+           d2.endsWith('.' + d1);
   }
 }
 

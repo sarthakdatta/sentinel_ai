@@ -13,6 +13,7 @@ async function seed() {
       { code: 'ADA', name: 'Americans with Disabilities Act', jurisdiction: 'US', description: 'US law requiring accessible websites' },
       { code: 'CALOPPA', name: 'California Online Privacy Protection Act', jurisdiction: 'US', description: 'California law requiring privacy policies' },
       { code: 'COPPA', name: 'Children\'s Online Privacy Protection Act', jurisdiction: 'US', description: 'US law protecting children\'s privacy' },
+      { code: 'CCPA', name: 'California Consumer Privacy Act / CPRA', jurisdiction: 'US', description: 'California law giving consumers control over their personal information' },
     ];
     
     for (const law of laws) {
@@ -162,6 +163,51 @@ async function seed() {
         explanation: 'Skip navigation links allow keyboard users to bypass repetitive navigation and jump directly to main content.',
         remediation: 'Add a "Skip to main content" link as the first focusable element on the page that jumps to the main content area.'
       },
+      {
+        law_code: 'ADA',
+        code: 'ADA_MEDIA_CAPTIONS',
+        requirement: 'Provide captions for video/audio content',
+        condition: 'Video or audio content lacks captions or transcripts',
+        severity: 'high',
+        explanation: 'WCAG 1.2.2 requires captions for pre-recorded audio content in synchronized media. Deaf and hard-of-hearing users rely on captions to understand video content.',
+        remediation: 'Add synchronized captions to all video content. Provide transcripts for audio-only content. For YouTube/Vimeo embeds, enable captions in the player settings.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_TOUCH_TARGETS',
+        requirement: 'Ensure adequate touch target size',
+        condition: 'Interactive elements are too small for reliable touch interaction',
+        severity: 'medium',
+        explanation: 'WCAG 2.5.5 requires touch targets to be at least 44x44 CSS pixels to be easily tappable on mobile devices. Small targets cause difficulty for users with motor impairments.',
+        remediation: 'Ensure all buttons, links, and interactive elements are at least 44x44 CSS pixels. Add padding to increase touch area if needed.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_ARIA_VALID',
+        requirement: 'Use valid ARIA attributes',
+        condition: 'ARIA attributes are invalid, misused, or missing required values',
+        severity: 'medium',
+        explanation: 'Invalid ARIA usage can actually make accessibility worse by confusing screen readers. ARIA attributes must follow the specification.',
+        remediation: 'Review and fix ARIA attributes according to the WAI-ARIA specification. Use native HTML elements when possible instead of ARIA roles.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_FOCUS_ORDER',
+        requirement: 'Maintain logical focus order',
+        condition: 'Tab order does not follow a logical or visual sequence',
+        severity: 'medium',
+        explanation: 'WCAG 2.4.3 requires focus order to be meaningful. Illogical tab order confuses keyboard users and makes navigation difficult.',
+        remediation: 'Ensure focus order follows the visual layout. Avoid using positive tabindex values. Fix any elements that trap keyboard focus.'
+      },
+      {
+        law_code: 'ADA',
+        code: 'ADA_COLOR_CONTRAST_ACTUAL',
+        requirement: 'Meet WCAG color contrast standards (measured)',
+        condition: 'Text fails to meet WCAG AA contrast ratio requirements',
+        severity: 'high',
+        explanation: 'WCAG 1.4.3 requires a contrast ratio of at least 4.5:1 for normal text and 3:1 for large text. Low contrast makes content difficult to read.',
+        remediation: 'Increase the contrast ratio between text and background colors. Use tools like WebAIM Contrast Checker to verify compliance.'
+      },
       
       // CalOPPA Rules
       {
@@ -192,6 +238,26 @@ async function seed() {
         severity: 'high',
         explanation: 'COPPA requires age verification before collecting personal information from children under 13.',
         remediation: 'Implement age verification and obtain parental consent before collecting data from children.'
+      },
+      
+      // CCPA/CPRA Rules
+      {
+        law_code: 'CCPA',
+        code: 'CCPA_DO_NOT_SELL',
+        requirement: 'Provide "Do Not Sell/Share My Personal Information" link',
+        condition: 'Website uses tracking technologies but lacks a Do Not Sell link',
+        severity: 'high',
+        explanation: 'CCPA requires businesses that sell or share personal information to provide a clear opt-out mechanism for California consumers.',
+        remediation: 'Add a "Do Not Sell or Share My Personal Information" link to your homepage footer and implement an opt-out mechanism.'
+      },
+      {
+        law_code: 'CCPA',
+        code: 'CCPA_PRIVACY_RIGHTS',
+        requirement: 'Disclose CCPA privacy rights in privacy policy',
+        condition: 'Privacy policy does not adequately disclose California consumer rights',
+        severity: 'medium',
+        explanation: 'CCPA requires businesses to inform California consumers of their rights including access, deletion, and opt-out.',
+        remediation: 'Update your privacy policy to include CCPA-specific disclosures about consumer rights and how to exercise them.'
       },
     ];
     

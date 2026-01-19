@@ -50,7 +50,7 @@ export default function RegisterPage() {
         formData.name || undefined,
         formData.company_location || undefined
       );
-      router.push('/plans?new_signup=true');
+      router.push('/dashboard/onboarding');
     } catch (err: any) {
       // Handle validation errors with detailed messages
       if (err.errors && Array.isArray(err.errors)) {

@@ -1,6 +1,13 @@
 const pool = require('../db/connection');
+const trackerDatabase = require('./trackerDatabase');
+const CookieClassifier = require('./cookieClassifier');
+const ConsentValidator = require('./consentValidator');
 
 class RuleEngine {
+  constructor() {
+    this.cookieClassifier = new CookieClassifier();
+    this.consentValidator = new ConsentValidator();
+  }
   async evaluateRules(scanData, applicableLaws) {
     const findings = [];
     const lawCodes = applicableLaws.map(law => law.code);
@@ -115,47 +122,193 @@ class RuleEngine {
     }
   }
 
-  // GDPR Checks with page tracking
+  // GDPR Checks with page tracking - ENHANCED with proper tracker detection
   checkCookieConsentWithPages(rule, scanData) {
     const findings = [];
     const trackingScripts = this.findTrackingScriptsByPage(scanData);
-    const nonEssentialCookies = scanData.cookies?.filter(c => 
-      !c.name.includes('session') && 
-      !c.name.includes('auth') &&
-      !c.name.includes('csrf')
-    ) || [];
+    const nonEssentialCookies = this.getNonEssentialCookies(scanData);
+    const allTrackers = this.findTrackingScripts(scanData);
+    
+    // Use detected trackers from network requests for most accurate detection
+    const networkTrackers = scanData.trackers || [];
+    const hasAnyTracking = networkTrackers.length > 0 || allTrackers.length > 0 || nonEssentialCookies.length > 0;
+    
+    // Check if there's a proper consent banner that blocks trackers
+    const hasCompliantConsentBanner = this.hasCompliantConsentBanner(scanData);
 
-    // Check each page for tracking scripts
+    // If we found trackers loaded before consent (which is the default state we scan), create findings
+    if (hasAnyTracking && !hasCompliantConsentBanner) {
+      const homepage = this.findHomepage(scanData);
+      
+      // Create detailed tracker list
+      const trackerDetails = [];
+      
+      // Add network-detected trackers (most accurate)
+      for (const tracker of networkTrackers) {
+        trackerDetails.push({
+          name: tracker.name || tracker.domain,
+          category: tracker.category,
+          url: tracker.url,
+        });
+      }
+      
+      // Add script-detected trackers
+      for (const tracker of allTrackers) {
+        const exists = trackerDetails.some(t => t.name === tracker.name || t.url === tracker.src);
+        if (!exists) {
+          trackerDetails.push({
+            name: tracker.name,
+            category: tracker.category,
+            url: tracker.src,
+          });
+        }
+      }
+      
+      // Group trackers by category for clear reporting
+      const trackersByCategory = {};
+      for (const tracker of trackerDetails) {
+        const cat = tracker.category || 'Unknown';
+        if (!trackersByCategory[cat]) trackersByCategory[cat] = [];
+        trackersByCategory[cat].push(tracker.name);
+      }
+      
+      const trackerSummary = Object.entries(trackersByCategory)
+        .map(([cat, names]) => `${cat}: ${names.join(', ')}`)
+        .join('; ');
+      
+      // Advertising trackers get high severity, analytics get medium
+      const hasAdvertising = trackersByCategory['Advertising'] && trackersByCategory['Advertising'].length > 0;
+      const effectiveSeverity = hasAdvertising ? 'high' : rule.severity;
+      
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: effectiveSeverity,
+        finding_type: 'privacy',
+        page_url: homepage?.url || scanData.url,
+        description: `GDPR Cookie Consent Violation: This website loads ${trackerDetails.length} tracking script(s) and sets ${nonEssentialCookies.length} non-essential cookie(s) before obtaining user consent. Detected: ${trackerSummary}. Under GDPR Article 7 and ePrivacy Directive, explicit consent must be obtained BEFORE any non-essential tracking technologies are deployed. This creates significant legal exposure for users from the EU/EEA.`,
+        evidence: {
+          page_url: homepage?.url || scanData.url,
+          total_trackers: trackerDetails.length,
+          trackers_by_category: trackersByCategory,
+          tracker_details: trackerDetails.slice(0, 10), // Top 10 for evidence
+          non_essential_cookies: nonEssentialCookies.length,
+          cookie_categories: scanData.cookieAnalysis?.summary || {},
+          has_consent_banner: false,
+          third_party_domains: (scanData.thirdPartyDomains || []).length,
+        },
+        remediation: `URGENT: Implement a compliant cookie consent mechanism immediately. Steps: (1) Install a consent management platform (CMP) like Cookiebot, OneTrust, or Osano. (2) Configure all tracking scripts to load ONLY after consent is given. (3) Use Google Consent Mode for Google services. (4) Ensure the banner has equal-prominence Accept and Reject buttons. (5) Provide granular category controls (Analytics, Marketing, Functional). (6) Block all non-essential cookies until explicit consent. (7) Keep consent records for auditing.`,
+      });
+      
+      // Add separate findings for each high-severity tracker category
+      if (hasAdvertising) {
+        const adTrackers = trackersByCategory['Advertising'];
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: 'high',
+          finding_type: 'privacy',
+          page_url: homepage?.url || scanData.url,
+          description: `GDPR High-Risk: ${adTrackers.length} advertising/retargeting tracker(s) detected loading without consent: ${adTrackers.join(', ')}. Advertising trackers collect personal data for cross-site tracking and behavioral profiling, which is explicitly prohibited without explicit consent under GDPR. This poses the highest GDPR compliance risk.`,
+          evidence: {
+            advertising_trackers: adTrackers,
+            loaded_before_consent: true,
+          },
+          remediation: `Block advertising trackers until explicit consent: (1) Remove or conditionally load Facebook Pixel, Google Ads, LinkedIn Insight, etc. (2) Use a tag manager with consent mode. (3) Configure "consent denied" as the default state. (4) Only fire ad tags after positive consent action.`,
+        });
+      }
+    }
+
+    // Also check individual pages for page-specific trackers
     for (const pageUrl in scanData.pages) {
       const page = scanData.pages[pageUrl];
       const pageScripts = trackingScripts[pageUrl] || [];
       
-      if (pageScripts.length > 0 || (nonEssentialCookies.length > 0 && pageUrl === scanData.url)) {
-        const hasConsentBanner = this.hasConsentBannerOnPage(page);
+      // Skip if no trackers on this page or already covered by main finding
+      if (pageScripts.length === 0) continue;
+      
+      const hasConsentBanner = this.hasConsentBannerOnPage(page);
+      
+      // Only create page-specific finding if this page has unique trackers not on homepage
+      if (!hasConsentBanner && pageUrl !== scanData.url) {
+        const scriptNames = pageScripts.map(s => s.name || s.src).slice(0, 5).join(', ');
+        const categories = [...new Set(pageScripts.map(s => s.category))].filter(Boolean);
         
-        if (!hasConsentBanner) {
-          const scriptNames = pageScripts.map(s => s.src).join(', ');
-          findings.push({
-            rule_id: rule.id,
-            law_id: rule.law_id,
-            law_code: rule.law_code,
-            severity: rule.severity,
-            finding_type: 'privacy',
+        findings.push({
+          rule_id: rule.id,
+          law_id: rule.law_id,
+          law_code: rule.law_code,
+          severity: categories.includes('Advertising') ? 'high' : 'medium',
+          finding_type: 'privacy',
+          page_url: page.url || pageUrl,
+          description: `GDPR Cookie Consent Required on Page: This page loads ${pageScripts.length} tracking script(s) (${scriptNames}) without consent. Categories: ${categories.join(', ') || 'Various'}. Each page loading trackers must obtain consent before tracking begins.`,
+          evidence: {
             page_url: page.url || pageUrl,
-            description: `GDPR Cookie Consent Required: This page (${page.url || pageUrl}) loads tracking scripts (${scriptNames}) or sets non-essential cookies before obtaining user consent. Under GDPR Article 7, consent must be obtained before any non-essential cookies or tracking technologies are deployed. This creates legal risk as visitors from the EU are being tracked without explicit consent.`,
-            evidence: {
-              page_url: page.url || pageUrl,
-              tracking_scripts: pageScripts,
-              cookies: nonEssentialCookies.length,
-              has_consent_banner: false,
-            },
-            remediation: `Implement a cookie consent banner that appears before any tracking scripts load. The banner must: (1) clearly explain what cookies are used, (2) allow users to accept or reject non-essential cookies, (3) block tracking scripts until consent is given, (4) provide granular controls for different cookie categories. Consider using a GDPR-compliant consent management platform like Cookiebot, OneTrust, or Osano.`,
-          });
-        }
+            tracking_scripts: pageScripts.slice(0, 5),
+            categories: categories,
+            has_consent_banner: false,
+          },
+          remediation: `Ensure consent banner appears on this page before trackers load. If using a CMP, verify it's active on all pages and blocking scripts until consent is given.`,
+        });
       }
     }
 
     return findings;
+  }
+  
+  // Check for a compliant consent banner (not just any cookie text)
+  hasCompliantConsentBanner(scanData) {
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = (page.html || '').toLowerCase();
+      const scripts = page.scripts || [];
+      
+      // Check for known CMPs (consent management platforms)
+      const cmpPatterns = [
+        /onetrust|optanon/i,
+        /cookiebot|cybot/i,
+        /truste|trustarc/i,
+        /cookieyes|cookie-law-info/i,
+        /osano/i,
+        /quantcast|__cmp/i,
+        /didomi/i,
+        /usercentrics/i,
+        /complianz|cmplz/i,
+        /klaro/i,
+        /iubenda/i,
+      ];
+      
+      // Check scripts for CMP
+      for (const script of scripts) {
+        const src = (script.src || '').toLowerCase();
+        for (const pattern of cmpPatterns) {
+          if (pattern.test(src)) {
+            // Found a CMP - but still need to verify it has reject option
+            const hasRejectOption = html.includes('reject') || 
+                                   html.includes('decline') ||
+                                   html.includes('deny') ||
+                                   html.includes('refuse') ||
+                                   html.includes('necessary only') ||
+                                   html.includes('essential only');
+            return hasRejectOption;
+          }
+        }
+      }
+      
+      // Check HTML for CMP indicators
+      for (const pattern of cmpPatterns) {
+        if (pattern.test(html)) {
+          const hasRejectOption = html.includes('reject') || 
+                                 html.includes('decline') ||
+                                 html.includes('necessary only');
+          return hasRejectOption;
+        }
+      }
+    }
+    
+    return false;
   }
 
   checkPrivacyPolicyWithPages(rule, scanData) {
@@ -218,31 +371,61 @@ class RuleEngine {
     return findings;
   }
 
-  // ePrivacy Checks with page tracking
+  // ePrivacy Checks with page tracking - ENHANCED
   checkCookieBannerWithPages(rule, scanData) {
     const findings = [];
-    const trackingScripts = this.findTrackingScriptsByPage(scanData);
+    const allTrackers = this.findTrackingScripts(scanData);
+    const nonEssentialCookies = this.getNonEssentialCookies(scanData);
+    const hasAnyTracking = allTrackers.length > 0 || nonEssentialCookies.length > 0;
+    const hasCompliantBanner = this.hasCompliantConsentBanner(scanData);
     
-    for (const pageUrl in scanData.pages) {
-      const page = scanData.pages[pageUrl];
-      const pageScripts = trackingScripts[pageUrl] || [];
-      const hasBanner = this.hasConsentBannerOnPage(page);
+    // Main ePrivacy violation - tracking without consent
+    if (hasAnyTracking && !hasCompliantBanner) {
+      const homepage = this.findHomepage(scanData);
       
-      if (pageScripts.length > 0 && !hasBanner) {
+      // Categorize trackers
+      const categories = {};
+      for (const tracker of allTrackers) {
+        const cat = tracker.category || 'Unknown';
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(tracker.name || tracker.src);
+      }
+      
+      const cookieCategories = scanData.cookieAnalysis?.summary || {};
+      
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: 'high',
+        finding_type: 'privacy',
+        page_url: homepage?.url || scanData.url,
+        description: `ePrivacy Directive Violation (Cookie Law): This website stores ${nonEssentialCookies.length} non-essential cookies and loads ${allTrackers.length} tracking technologies without first obtaining user consent. Under Article 5(3) of the ePrivacy Directive, storing information on a user's device requires prior informed consent, with few exceptions for strictly necessary services. This creates compliance risk across the EU.`,
+        evidence: {
+          page_url: homepage?.url || scanData.url,
+          tracking_technologies: allTrackers.length,
+          tracker_categories: categories,
+          non_essential_cookies: nonEssentialCookies.length,
+          cookie_breakdown: cookieCategories,
+          has_compliant_banner: false,
+        },
+        remediation: `Implement ePrivacy-compliant consent mechanism: (1) Deploy a cookie consent banner BEFORE any non-essential cookies are set. (2) Use opt-in model - do not assume consent from browsing. (3) Do NOT use pre-checked boxes. (4) Provide equally prominent "Accept" and "Reject" buttons. (5) Allow granular control by cookie category. (6) Enable users to withdraw consent easily. (7) Document and store consent records. (8) Use conditional script loading or Google Consent Mode.`,
+      });
+      
+      // Check for fingerprinting (extra serious under ePrivacy)
+      if (categories['Fingerprinting'] && categories['Fingerprinting'].length > 0) {
         findings.push({
           rule_id: rule.id,
           law_id: rule.law_id,
           law_code: rule.law_code,
-          severity: rule.severity,
+          severity: 'high',
           finding_type: 'privacy',
-          page_url: page.url || pageUrl,
-          description: `ePrivacy Directive Cookie Consent Missing: This page (${page.url || pageUrl}) uses cookies or tracking technologies but does not display a cookie consent banner. Under the ePrivacy Directive (Cookie Law) and GDPR, websites must obtain explicit consent before storing or accessing information on users' devices. This applies to all cookies except those strictly necessary for the service requested by the user.`,
+          page_url: homepage?.url || scanData.url,
+          description: `ePrivacy: Browser Fingerprinting Detected: ${categories['Fingerprinting'].length} fingerprinting technology/technologies detected (${categories['Fingerprinting'].join(', ')}). Browser fingerprinting collects device characteristics to uniquely identify users without cookies, and is subject to the same consent requirements under ePrivacy. This is particularly invasive as users cannot easily opt out.`,
           evidence: {
-            page_url: page.url || pageUrl,
-            tracking_scripts_count: pageScripts.length,
-            scripts: pageScripts.map(s => s.src),
+            fingerprinting_technologies: categories['Fingerprinting'],
           },
-          remediation: `Implement a prominent cookie consent banner that: (1) appears on the first visit before any non-essential cookies are set, (2) clearly explains what cookies are used and why, (3) provides granular opt-in options (not just accept all), (4) allows users to change their preferences later, (5) keeps a record of consent. The banner must not use pre-checked boxes or assume consent from continued browsing. Ensure tracking scripts are blocked until explicit consent is obtained.`,
+          remediation: `Browser fingerprinting for non-essential purposes requires explicit consent. (1) Disclose fingerprinting in your privacy policy. (2) Include fingerprinting in your consent mechanism. (3) Only enable fingerprinting after consent. (4) Consider alternatives that are less privacy-invasive.`,
         });
       }
     }
@@ -251,9 +434,19 @@ class RuleEngine {
   }
 
   hasConsentBanner(scanData) {
-    const allText = this.extractAllText(scanData);
-    const consentKeywords = ['cookie', 'consent', 'accept', 'gdpr', 'privacy', 'preferences'];
-    return consentKeywords.some(keyword => allText.toLowerCase().includes(keyword));
+    // Use the comprehensive check
+    return this.hasCompliantConsentBanner(scanData) || this.hasAnyConsentBannerAttempt(scanData);
+  }
+  
+  hasAnyConsentBannerAttempt(scanData) {
+    // Check for any consent banner attempt (even if not fully compliant)
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      if (this.hasConsentBannerOnPage(page)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   // ADA Checks with page tracking
@@ -977,7 +1170,7 @@ class RuleEngine {
     return findings;
   }
 
-  // CCPA Checks
+  // CCPA Checks - ENHANCED with comprehensive tracking detection
   checkCCPADoNotSellWithPages(rule, scanData) {
     const findings = [];
     const homepage = this.findHomepage(scanData);
@@ -988,25 +1181,41 @@ class RuleEngine {
     // Check for Global Privacy Control support
     const hasGPCSupport = this.checkGPCSupport(scanData);
     
-    // Check if site collects/sells personal information (has trackers)
-    const hasTrackers = this.findTrackingScripts(scanData).length > 0;
+    // Use comprehensive tracker detection
+    const allTrackers = this.findTrackingScripts(scanData);
+    const hasTrackers = allTrackers.length > 0;
+    const nonEssentialCookies = this.getNonEssentialCookies(scanData);
+    
+    // Under CCPA, sharing personal info with third parties for cross-context behavioral advertising is a "sale"
+    const hasAdTrackers = allTrackers.some(t => t.category === 'Advertising');
+    const hasAnalyticsSharing = allTrackers.some(t => t.category === 'Analytics');
+    
+    // Get specific ad tracker names for the finding
+    const adTrackerNames = allTrackers.filter(t => t.category === 'Advertising').map(t => t.name || t.src);
+    const thirdPartyDomains = scanData.thirdPartyDomains || [];
     
     if (hasTrackers && !hasDoNotSellLink) {
+      // Higher severity if advertising trackers are present
+      const effectiveSeverity = hasAdTrackers ? 'high' : rule.severity;
+      
       findings.push({
         rule_id: rule.id,
         law_id: rule.law_id,
         law_code: rule.law_code,
-        severity: rule.severity,
+        severity: effectiveSeverity,
         finding_type: 'privacy',
         page_url: homepage?.url || scanData.url,
-        description: `CCPA "Do Not Sell My Personal Information" Link Missing: This website uses tracking technologies that may constitute a "sale" of personal information under CCPA. California Civil Code § 1798.120 requires businesses that sell personal information to provide a clear and conspicuous "Do Not Sell My Personal Information" link on their homepage. This link must allow California consumers to opt out of the sale of their personal information.`,
+        description: `CCPA "Do Not Sell/Share" Link Missing: This website uses ${allTrackers.length} tracking technologies and connects to ${thirdPartyDomains.length} third-party domains, which may constitute a "sale" or "share" of personal information under CCPA/CPRA.${hasAdTrackers ? ` Advertising trackers detected: ${adTrackerNames.slice(0, 5).join(', ')}.` : ''} California Civil Code § 1798.120 requires businesses to provide a clear "Do Not Sell or Share My Personal Information" link allowing California consumers to opt out.`,
         evidence: {
           page_url: homepage?.url || scanData.url,
           has_do_not_sell_link: false,
           has_gpc_support: hasGPCSupport,
-          tracking_detected: hasTrackers,
+          total_trackers: allTrackers.length,
+          advertising_trackers: adTrackerNames,
+          third_party_domains: thirdPartyDomains.length,
+          cookies_shared: nonEssentialCookies.length,
         },
-        remediation: `Add a "Do Not Sell My Personal Information" link to your website: (1) Place the link prominently on your homepage footer, (2) Link to a page that explains the opt-out process, (3) Implement a mechanism to honor opt-out requests, (4) Consider implementing Global Privacy Control (GPC) support to automatically detect user preferences, (5) Update your privacy policy to describe the right to opt out. Note: CCPA applies to businesses that meet certain thresholds (revenue, data volume).`,
+        remediation: `CCPA compliance requires: (1) Add a "Do Not Sell or Share My Personal Information" link prominently in your footer. (2) Create an opt-out mechanism that actually stops data sharing. (3) Honor Global Privacy Control (GPC) signals as valid opt-out requests. (4) Under CPRA, this also applies to "sharing" data for cross-context behavioral advertising. (5) Maintain records of opt-out requests for 24 months. (6) Do not discriminate against users who opt out.`,
       });
     }
 
@@ -1015,15 +1224,35 @@ class RuleEngine {
         rule_id: rule.id,
         law_id: rule.law_id,
         law_code: rule.law_code,
-        severity: 'low',
+        severity: 'medium', // GPC support is increasingly important under CPRA
         finding_type: 'privacy',
         page_url: homepage?.url || scanData.url,
-        description: `CCPA Global Privacy Control (GPC) Not Detected: This website does not appear to honor the Global Privacy Control signal. While not strictly required, GPC provides an automated way for users to communicate their opt-out preferences. California AG has indicated that businesses should honor GPC as a valid opt-out request under CCPA/CPRA.`,
+        description: `CCPA/CPRA Global Privacy Control (GPC) Not Honored: This website loads tracking technologies but does not appear to honor GPC opt-out signals. Under CPRA regulations (effective 2023), businesses must treat the GPC signal as a valid opt-out request for the sale/sharing of personal information. The California AG has taken enforcement action against companies not honoring GPC.`,
         evidence: {
           page_url: homepage?.url || scanData.url,
           has_gpc_support: false,
+          tracking_present: true,
+          trackers_that_should_be_blocked: adTrackerNames.slice(0, 5),
         },
-        remediation: `Implement Global Privacy Control (GPC) support: (1) Detect the Sec-GPC header in requests, (2) If GPC is enabled (Sec-GPC: 1), treat it as a "Do Not Sell" request, (3) Disable tracking and third-party data sharing for GPC users, (4) Document GPC support in your privacy policy. More info: https://globalprivacycontrol.org/`,
+        remediation: `Implement Global Privacy Control (GPC) support: (1) Check for the Sec-GPC request header or navigator.globalPrivacyControl in JavaScript. (2) When GPC is set (true/1), treat it as "Do Not Sell/Share" request. (3) Disable all advertising trackers and third-party data sharing for GPC users. (4) Implement "consent denied" as default state when GPC is detected. (5) Document GPC compliance in your privacy policy. Resources: https://globalprivacycontrol.org/`,
+      });
+    }
+    
+    // Additional finding for excessive third-party data sharing
+    if (thirdPartyDomains.length > 10 && !hasDoNotSellLink) {
+      findings.push({
+        rule_id: rule.id,
+        law_id: rule.law_id,
+        law_code: rule.law_code,
+        severity: 'medium',
+        finding_type: 'privacy',
+        page_url: homepage?.url || scanData.url,
+        description: `CCPA Excessive Third-Party Data Sharing: This website connects to ${thirdPartyDomains.length} third-party domains, indicating extensive data sharing. Each third-party connection potentially shares user data (IP address, browsing behavior, device info). Without a "Do Not Sell" link, California users cannot opt out of this data sharing, which CCPA defines as a "sale" if it provides value to the business.`,
+        evidence: {
+          third_party_count: thirdPartyDomains.length,
+          sample_domains: thirdPartyDomains.slice(0, 10),
+        },
+        remediation: `Audit your third-party connections: (1) Document all third-party services and what data they receive. (2) Determine if each connection constitutes a "sale" under CCPA. (3) Ensure all can be disabled when user opts out. (4) Consider reducing unnecessary third-party services. (5) Implement a consent management platform that can block third-party scripts.`,
       });
     }
 
@@ -1139,19 +1368,52 @@ class RuleEngine {
     return false;
   }
 
-  // Helper methods
+  // Helper methods - COMPREHENSIVE TRACKER DETECTION
   findTrackingScripts(scanData) {
-    const trackingDomains = ['google-analytics', 'facebook', 'twitter', 'linkedin', 'pinterest', 'analytics', 'tracking'];
     const scripts = [];
     
+    // Use network-detected trackers if available (most accurate)
+    if (scanData.trackers && scanData.trackers.length > 0) {
+      return scanData.trackers;
+    }
+    
+    // Fall back to script analysis using tracker database
     for (const pageKey in scanData.pages) {
       const page = scanData.pages[pageKey];
       if (page.scripts) {
         page.scripts.forEach(script => {
-          if (trackingDomains.some(domain => script.src.toLowerCase().includes(domain))) {
-            scripts.push(script);
+          if (!script.src) return;
+          
+          // Use the comprehensive tracker database
+          const trackerMatch = trackerDatabase.matchScript(script.src);
+          if (trackerMatch && trackerMatch.matched) {
+            scripts.push({
+              src: script.src,
+              name: trackerMatch.name || trackerMatch.domain,
+              category: trackerMatch.category,
+              severity: trackerMatch.severity || 'medium',
+            });
           }
         });
+      }
+    }
+    
+    // Also check third-party domains from network requests
+    if (scanData.thirdPartyDomains) {
+      for (const domain of scanData.thirdPartyDomains) {
+        const trackerMatch = trackerDatabase.matchDomain(domain);
+        if (trackerMatch && trackerMatch.matched) {
+          // Check if already added
+          const exists = scripts.some(s => s.name === trackerMatch.domain || (s.src && s.src.includes(domain)));
+          if (!exists) {
+            scripts.push({
+              src: domain,
+              name: trackerMatch.domain,
+              category: trackerMatch.category,
+              description: trackerMatch.description,
+            });
+          }
+        }
       }
     }
     
@@ -1159,7 +1421,6 @@ class RuleEngine {
   }
 
   findTrackingScriptsByPage(scanData) {
-    const trackingDomains = ['google-analytics', 'facebook', 'twitter', 'linkedin', 'pinterest', 'analytics', 'tracking'];
     const scriptsByPage = {};
     
     for (const pageKey in scanData.pages) {
@@ -1168,21 +1429,141 @@ class RuleEngine {
       
       if (page.scripts) {
         page.scripts.forEach(script => {
-          if (trackingDomains.some(domain => script.src.toLowerCase().includes(domain))) {
-            scriptsByPage[pageKey].push(script);
+          if (!script.src) return;
+          
+          // Use the comprehensive tracker database for each script
+          const trackerMatch = trackerDatabase.matchScript(script.src);
+          if (trackerMatch && trackerMatch.matched) {
+            scriptsByPage[pageKey].push({
+              src: script.src,
+              name: trackerMatch.name || trackerMatch.domain,
+              category: trackerMatch.category,
+              severity: trackerMatch.severity || 'medium',
+            });
           }
         });
       }
     }
     
+    // Add network-detected trackers to homepage
+    if (scanData.trackers && scanData.trackers.length > 0) {
+      const homepageKey = Object.keys(scanData.pages)[0];
+      if (homepageKey && scriptsByPage[homepageKey]) {
+        for (const tracker of scanData.trackers) {
+          const exists = scriptsByPage[homepageKey].some(s => 
+            s.src === tracker.url || s.name === tracker.name
+          );
+          if (!exists) {
+            scriptsByPage[homepageKey].push(tracker);
+          }
+        }
+      }
+    }
+    
     return scriptsByPage;
+  }
+  
+  // Get non-essential cookies using proper classification
+  getNonEssentialCookies(scanData) {
+    // Use pre-analyzed cookie data if available
+    if (scanData.cookieAnalysis) {
+      const nonEssential = [];
+      const analysis = scanData.cookieAnalysis;
+      
+      // Collect all non-essential categories
+      if (analysis.byCategory) {
+        for (const cat of ['analytics', 'marketing', 'social', 'fingerprinting', 'unknown']) {
+          if (analysis.byCategory[cat]) {
+            nonEssential.push(...analysis.byCategory[cat]);
+          }
+        }
+      }
+      return nonEssential;
+    }
+    
+    // Fall back to manual classification
+    const cookies = scanData.cookies || [];
+    const siteDomain = this.extractDomain(scanData.url);
+    const classified = this.cookieClassifier.classifyAll(cookies, siteDomain);
+    
+    const nonEssential = [];
+    for (const cat of ['analytics', 'marketing', 'social', 'fingerprinting', 'unknown']) {
+      if (classified.byCategory[cat]) {
+        nonEssential.push(...classified.byCategory[cat]);
+      }
+    }
+    return nonEssential;
+  }
+  
+  extractDomain(url) {
+    try {
+      return new URL(url).hostname;
+    } catch {
+      return '';
+    }
   }
 
   hasConsentBannerOnPage(page) {
     if (!page.html) return false;
-    const text = page.html.toLowerCase();
-    const consentKeywords = ['cookie', 'consent', 'accept', 'gdpr', 'privacy', 'preferences'];
-    return consentKeywords.some(keyword => text.includes(keyword));
+    const html = page.html.toLowerCase();
+    
+    // Look for ACTUAL consent banner indicators - not just any mention of cookies
+    // These are structural indicators of a consent mechanism
+    const bannerIndicators = [
+      'cookie-consent',
+      'cookie-banner', 
+      'consent-banner',
+      'consent-modal',
+      'consent-popup',
+      'gdpr-consent',
+      'cookieconsent',
+      'cc-banner',
+      'cc-window',
+      'cky-consent',
+      'cky-banner',
+      'cookie-notice',
+      'cookie-law',
+      'cc-compliance',
+      'cookie-policy-banner',
+      'privacy-consent',
+      'onetrust',
+      'cookiebot',
+      'osano',
+      'trustarc',
+      'quantcast',
+      'didomi',
+      'usercentrics',
+      'complianz',
+      'cmplz',
+    ];
+    
+    // Check for banner structure
+    for (const indicator of bannerIndicators) {
+      if (html.includes(indicator)) {
+        // Also verify it has an actionable element (accept/reject button)
+        const hasActionButton = html.includes('accept') || 
+                               html.includes('agree') ||
+                               html.includes('reject') ||
+                               html.includes('decline') ||
+                               html.includes('allow');
+        if (hasActionButton) {
+          return true;
+        }
+      }
+    }
+    
+    // Check for CMP scripts
+    const scripts = page.scripts || [];
+    const cmpScripts = ['onetrust', 'cookiebot', 'trustarc', 'osano', 'quantcast', 'didomi', 'usercentrics', 'complianz', 'iubenda', 'klaro'];
+    
+    for (const script of scripts) {
+      const src = (script.src || '').toLowerCase();
+      if (cmpScripts.some(cmp => src.includes(cmp))) {
+        return true;
+      }
+    }
+    
+    return false;
   }
 
   findPrivacyPageUrl(scanData) {
@@ -1375,6 +1756,90 @@ class RuleEngine {
       return 'accessibility';
     }
     return 'privacy';
+  }
+  
+  // COPPA Helper: Check if website targets children
+  checkIfTargetsChildren(scanData) {
+    const childIndicators = [
+      'kids', 'children', 'child', 'young', 'youth', 'teen', 'tween',
+      'school', 'educational', 'learning', 'homework', 'student',
+      'cartoon', 'game', 'toy', 'play', 'fun', 'disney', 'nickelodeon',
+      'pokemon', 'minecraft', 'roblox', 'fortnite',
+      'parent permission', 'parental consent', 'ask your parents',
+      'under 13', 'ages 4', 'ages 5', 'ages 6', 'ages 7', 'ages 8',
+      'ages 9', 'ages 10', 'ages 11', 'ages 12', 'for kids',
+      'kid-friendly', 'child-safe', 'family friendly',
+    ];
+    
+    let indicatorCount = 0;
+    
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = (page.html || '').toLowerCase();
+      const title = (page.title || '').toLowerCase();
+      const url = (page.url || pageUrl).toLowerCase();
+      
+      // Check title and URL (stronger indicators)
+      for (const indicator of childIndicators) {
+        if (title.includes(indicator) || url.includes(indicator)) {
+          indicatorCount += 3;
+        }
+        if (html.includes(indicator)) {
+          indicatorCount += 1;
+        }
+      }
+      
+      // Check for colorful/playful CSS class names common in kids' sites
+      const kidsClassPatterns = ['colorful', 'playful', 'bright', 'cartoon', 'animated', 'kids-', 'child-'];
+      for (const pattern of kidsClassPatterns) {
+        if (html.includes(`class="${pattern}`) || html.includes(`class="${pattern}`)) {
+          indicatorCount += 1;
+        }
+      }
+    }
+    
+    // Threshold for determining if site targets children
+    return indicatorCount >= 5;
+  }
+  
+  // COPPA Helper: Check if site has age verification
+  checkAgeVerification(scanData) {
+    const ageVerificationIndicators = [
+      'age verification', 'verify age', 'age-gate', 'age gate',
+      'how old are you', 'enter your age', 'date of birth', 'birthday',
+      'parental consent', 'parent permission', 'ask your parent',
+      'must be 13', 'must be 18', '13 or older', '18 or older',
+      'coppa', 'childrens online privacy',
+      'parent email', 'guardian consent', 'verifiable parental consent',
+    ];
+    
+    for (const pageUrl in scanData.pages) {
+      const page = scanData.pages[pageUrl];
+      const html = (page.html || '').toLowerCase();
+      const forms = page.forms || [];
+      
+      // Check for age verification text/elements
+      for (const indicator of ageVerificationIndicators) {
+        if (html.includes(indicator)) {
+          return true;
+        }
+      }
+      
+      // Check forms for age/birthdate fields
+      for (const form of forms) {
+        for (const input of form.inputs || []) {
+          const inputStr = `${input.name} ${input.id} ${input.label}`.toLowerCase();
+          if (inputStr.includes('age') || 
+              inputStr.includes('birth') || 
+              inputStr.includes('dob') ||
+              inputStr.includes('year') && inputStr.includes('born')) {
+            return true;
+          }
+        }
+      }
+    }
+    
+    return false;
   }
 }
 

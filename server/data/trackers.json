@@ -17,15 +17,19 @@
         "fbcdn.net",
         "instagram.com",
         "twitter.com",
+        "x.com",
         "ads.twitter.com",
         "analytics.twitter.com",
         "linkedin.com",
         "ads.linkedin.com",
         "snap.licdn.com",
+        "px.ads.linkedin.com",
         "pinterest.com",
         "ct.pinterest.com",
         "tiktok.com",
         "analytics.tiktok.com",
+        "byteoversea.com",
+        "ttwstatic.com",
         "criteo.com",
         "criteo.net",
         "taboola.com",
@@ -67,7 +71,34 @@
         "scorecardresearch.com",
         "chartbeat.com",
         "nr-data.net",
-        "newrelic.com"
+        "newrelic.com",
+        "snapchat.com",
+        "sc-static.net",
+        "reddit.com",
+        "redditmedia.com",
+        "redditenhancementsuite.com",
+        "quora.com",
+        "adskeeper.com",
+        "mgid.com",
+        "revcontent.com",
+        "content-recommendation.net",
+        "disqus.com",
+        "spot.im",
+        "spotim.market",
+        "yandex.ru",
+        "mc.yandex.ru",
+        "mailchimp.com",
+        "mailchimpapp.com",
+        "hubspot.com",
+        "hs-analytics.net",
+        "hsforms.com",
+        "hsappstatic.net",
+        "intercom.com",
+        "intercomcdn.com",
+        "drift.com",
+        "driftcdn.com",
+        "zendesk.com",
+        "zdassets.com"
       ]
     },
     "Analytics": {
@@ -79,34 +110,51 @@
         "hotjar.com",
         "static.hotjar.com",
         "script.hotjar.com",
+        "vars.hotjar.com",
         "amplitude.com",
         "cdn.amplitude.com",
+        "api.amplitude.com",
         "mixpanel.com",
         "cdn.mxpnl.com",
+        "api.mixpanel.com",
         "segment.io",
         "segment.com",
         "cdn.segment.com",
+        "api.segment.io",
         "heapanalytics.com",
         "cdn.heapanalytics.com",
         "fullstory.com",
         "rs.fullstory.com",
+        "edge.fullstory.com",
         "clarity.ms",
         "plausible.io",
         "matomo.cloud",
         "piwik.pro",
         "mouseflow.com",
+        "o2.mouseflow.com",
         "luckyorange.com",
+        "tools.luckyorange.com",
+        "cdn.luckyorange.com",
         "crazyegg.com",
+        "script.crazyegg.com",
+        "cetrk.com",
         "clicktale.net",
         "inspectlet.com",
         "logrocket.io",
         "logrocket.com",
+        "cdn.logrocket.io",
+        "cdn.lr-ingest.io",
         "smartlook.com",
+        "rec.smartlook.com",
         "kissmetrics.com",
         "woopra.com",
         "parsely.com",
+        "cdn.parsely.com",
         "optimizely.com",
+        "cdn.optimizely.com",
+        "logx.optimizely.com",
         "vwo.com",
+        "dev.visualwebsiteoptimizer.com",
         "ab-tasty.com",
         "userzoom.com",
         "appsflyer.com",
@@ -114,7 +162,15 @@
         "branch.io",
         "kochava.com",
         "singular.net",
-        "tune.com"
+        "tune.com",
+        "posthog.com",
+        "app.posthog.com",
+        "sentry.io",
+        "browser.sentry-cdn.com",
+        "rudderstack.com",
+        "cdn.rudderlabs.com",
+        "snowplowanalytics.com",
+        "sp.snowflake.com"
       ]
     },
     "Social": {
@@ -185,82 +241,199 @@
   },
   "scripts": {
     "google_analytics": {
-      "patterns": ["google-analytics.com/analytics.js", "googletagmanager.com/gtag/js", "google-analytics.com/ga.js"],
+      "patterns": ["google-analytics.com/analytics.js", "googletagmanager.com/gtag/js", "google-analytics.com/ga.js", "google-analytics.com/collect", "google-analytics.com/r/collect"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "google_tag_manager": {
+      "patterns": ["googletagmanager.com/gtm.js", "googletagmanager.com/gtag"],
       "category": "Analytics",
       "severity": "medium"
     },
     "google_ads": {
-      "patterns": ["googlesyndication.com", "googleadservices.com", "doubleclick.net"],
+      "patterns": ["googlesyndication.com", "googleadservices.com", "doubleclick.net", "pagead2.googlesyndication.com", "adservice.google.com"],
       "category": "Advertising",
       "severity": "high"
     },
     "facebook_pixel": {
-      "patterns": ["connect.facebook.net/en_US/fbevents.js", "facebook.com/tr"],
+      "patterns": ["connect.facebook.net/en_US/fbevents.js", "connect.facebook.net/signals", "facebook.com/tr", "facebook.net/en_US/all.js", "facebook.net/en_US/sdk.js"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "meta_pixel": {
+      "patterns": ["connect.facebook.net", "facebook.net/fbevents", "facebook.com/tr?"],
       "category": "Advertising",
       "severity": "high"
     },
     "hotjar": {
-      "patterns": ["static.hotjar.com/c/hotjar", "script.hotjar.com"],
+      "patterns": ["static.hotjar.com/c/hotjar", "script.hotjar.com", "vars.hotjar.com"],
       "category": "Analytics",
       "severity": "medium"
     },
     "amplitude": {
-      "patterns": ["cdn.amplitude.com", "amplitude.com/libs"],
+      "patterns": ["cdn.amplitude.com", "amplitude.com/libs", "api.amplitude.com"],
       "category": "Analytics",
       "severity": "medium"
     },
     "mixpanel": {
-      "patterns": ["cdn.mxpnl.com", "mixpanel.com/track"],
+      "patterns": ["cdn.mxpnl.com", "mixpanel.com/track", "api.mixpanel.com"],
       "category": "Analytics",
       "severity": "medium"
     },
     "segment": {
-      "patterns": ["cdn.segment.com/analytics.js", "segment.io"],
+      "patterns": ["cdn.segment.com/analytics.js", "segment.io", "api.segment.io"],
       "category": "Analytics",
       "severity": "medium"
     },
     "linkedin_insight": {
-      "patterns": ["snap.licdn.com/li.lms-analytics", "linkedin.com/px"],
+      "patterns": ["snap.licdn.com/li.lms-analytics", "linkedin.com/px", "px.ads.linkedin.com", "snap.licdn.com"],
       "category": "Advertising",
       "severity": "high"
     },
     "twitter_pixel": {
-      "patterns": ["static.ads-twitter.com", "analytics.twitter.com"],
+      "patterns": ["static.ads-twitter.com", "analytics.twitter.com", "t.co/i/adsct", "platform.twitter.com/widgets.js"],
       "category": "Advertising",
       "severity": "high"
     },
     "tiktok_pixel": {
-      "patterns": ["analytics.tiktok.com", "tiktok.com/i18n"],
+      "patterns": ["analytics.tiktok.com", "tiktok.com/i18n", "analytics-sg.tiktok.com"],
       "category": "Advertising",
       "severity": "high"
     },
     "criteo": {
-      "patterns": ["static.criteo.net", "criteo.com/js"],
+      "patterns": ["static.criteo.net", "criteo.com/js", "dis.criteo.com"],
       "category": "Advertising",
       "severity": "high"
     },
     "taboola": {
-      "patterns": ["cdn.taboola.com", "trc.taboola.com"],
+      "patterns": ["cdn.taboola.com", "trc.taboola.com", "api.taboola.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "outbrain": {
+      "patterns": ["outbrain.com/outbrain.js", "widgets.outbrain.com", "amplify.outbrain.com"],
       "category": "Advertising",
       "severity": "high"
     },
     "fullstory": {
-      "patterns": ["fullstory.com/s/fs.js", "rs.fullstory.com"],
+      "patterns": ["fullstory.com/s/fs.js", "rs.fullstory.com", "edge.fullstory.com"],
       "category": "Analytics",
       "severity": "high"
     },
     "clarity": {
-      "patterns": ["clarity.ms/tag"],
+      "patterns": ["clarity.ms/tag", "clarity.ms/s"],
       "category": "Analytics",
       "severity": "medium"
+    },
+    "hubspot": {
+      "patterns": ["js.hs-scripts.com", "js.hubspot.com", "js.hs-analytics.net", "forms.hubspot.com", "track.hubspot.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "intercom": {
+      "patterns": ["widget.intercom.io", "js.intercomcdn.com", "api.intercom.io"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "drift": {
+      "patterns": ["js.driftt.com", "widget-serve.drift.com", "event.drift.com"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "snapchat_pixel": {
+      "patterns": ["sc-static.net/scevent.min.js", "tr.snapchat.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "pinterest_tag": {
+      "patterns": ["s.pinimg.com/ct/core.js", "ct.pinterest.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "reddit_pixel": {
+      "patterns": ["www.redditstatic.com/ads/pixel.js", "alb.reddit.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "bing_ads": {
+      "patterns": ["bat.bing.com/bat.js", "clarity.ms", "bat.r.msn.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "heap": {
+      "patterns": ["cdn.heapanalytics.com", "heapanalytics.com/js/heap"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "logrocket": {
+      "patterns": ["cdn.logrocket.io", "cdn.lr-ingest.io"],
+      "category": "Analytics",
+      "severity": "high"
+    },
+    "sentry": {
+      "patterns": ["browser.sentry-cdn.com", "js.sentry-cdn.com"],
+      "category": "Analytics",
+      "severity": "low"
+    },
+    "mouseflow": {
+      "patterns": ["cdn.mouseflow.com", "o2.mouseflow.com"],
+      "category": "Analytics",
+      "severity": "high"
+    },
+    "lucky_orange": {
+      "patterns": ["tools.luckyorange.com", "cdn.luckyorange.com"],
+      "category": "Analytics",
+      "severity": "high"
+    },
+    "crazy_egg": {
+      "patterns": ["script.crazyegg.com", "cetrk.com"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "optimizely": {
+      "patterns": ["cdn.optimizely.com", "logx.optimizely.com"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "vwo": {
+      "patterns": ["dev.visualwebsiteoptimizer.com", "d5phz18u4wuww.cloudfront.net"],
+      "category": "Analytics",
+      "severity": "medium"
+    },
+    "mailchimp": {
+      "patterns": ["chimpstatic.com", "list-manage.com", "mailchimp.com"],
+      "category": "Advertising",
+      "severity": "medium"
+    },
+    "klaviyo": {
+      "patterns": ["static.klaviyo.com", "a.klaviyo.com"],
+      "category": "Advertising",
+      "severity": "high"
+    },
+    "zendesk": {
+      "patterns": ["static.zdassets.com", "ekr.zdassets.com"],
+      "category": "Analytics",
+      "severity": "low"
+    },
+    "recaptcha": {
+      "patterns": ["www.google.com/recaptcha", "www.gstatic.com/recaptcha"],
+      "category": "Fingerprinting",
+      "severity": "low"
+    },
+    "hcaptcha": {
+      "patterns": ["js.hcaptcha.com", "hcaptcha.com/1/api.js"],
+      "category": "Fingerprinting",
+      "severity": "low"
     }
   },
   "metadata": {
-    "version": "1.0.0",
-    "lastUpdated": "2026-01-05",
-    "source": "Based on Disconnect.me open-source tracker list and common trackers",
-    "totalDomains": 150,
-    "totalCategories": 5
+    "version": "2.0.0",
+    "lastUpdated": "2026-01-19",
+    "source": "Based on Disconnect.me open-source tracker list, EasyList, EasyPrivacy, and common trackers observed in the wild",
+    "totalDomains": 200,
+    "totalScriptPatterns": 80,
+    "totalCategories": 5,
+    "notes": "Expanded to include more advertising networks, session replay tools, and modern tracking pixels"
   }
 }
 

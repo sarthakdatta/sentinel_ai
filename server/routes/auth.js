@@ -419,5 +419,99 @@ router.post('/resend-verification', require('../middleware/auth').authenticateTo
   }
 });
 
+// Save onboarding progress
+router.post('/onboarding', require('../middleware/auth').authenticateToken, async (req, res) => {
+  try {
+    const { step, data } = req.body;
+    const userId = req.user.id;
+
+    if (!step || typeof step !== 'number' || step < 1 || step > 6) {
+      return res.status(400).json({ error: 'Invalid step. Must be between 1 and 6' });
+    }
+
+    // Update user's onboarding step and data
+    await pool.query(
+      `UPDATE users 
+       SET onboarding_step = $1, 
+           onboarding_data = $2,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3`,
+      [step, JSON.stringify(data || {}), userId]
+    );
+
+    // Record progress in onboarding_progress table
+    await pool.query(
+      `INSERT INTO onboarding_progress (user_id, step, step_name, data)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (user_id, step) 
+       DO UPDATE SET 
+         completed_at = CURRENT_TIMESTAMP,
+         data = EXCLUDED.data`,
+      [
+        userId, 
+        step, 
+        [
+          'welcome',
+          'company_info', 
+          'first_scan', 
+          'results_tour', 
+          'setup_alerts', 
+          'plan_selection'
+        ][step - 1],
+        JSON.stringify(data || {})
+      ]
+    );
+
+    // If step 6 is completed, mark onboarding as complete
+    if (step === 6) {
+      await pool.query(
+        `UPDATE users 
+         SET onboarding_completed_at = CURRENT_TIMESTAMP,
+             onboarding_step = 6
+         WHERE id = $1 AND onboarding_completed_at IS NULL`,
+        [userId]
+      );
+    }
+
+    res.json({ 
+      success: true, 
+      step,
+      message: 'Onboarding progress saved' 
+    });
+  } catch (error) {
+    console.error('Save onboarding progress error:', error);
+    res.status(500).json({ error: 'Failed to save onboarding progress' });
+  }
+});
+
+// Get onboarding progress
+router.get('/onboarding', require('../middleware/auth').authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const result = await pool.query(
+      `SELECT onboarding_step, onboarding_completed_at, onboarding_data
+       FROM users 
+       WHERE id = $1`,
+      [userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    const user = result.rows[0];
+    res.json({
+      step: user.onboarding_step || 1,
+      completed: !!user.onboarding_completed_at,
+      completed_at: user.onboarding_completed_at,
+      data: user.onboarding_data || {}
+    });
+  } catch (error) {
+    console.error('Get onboarding progress error:', error);
+    res.status(500).json({ error: 'Failed to get onboarding progress' });
+  }
+});
+
 module.exports = router;
 
