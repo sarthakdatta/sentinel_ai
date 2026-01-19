@@ -6,6 +6,7 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const pool = require('../db/connection');
 const { generateToken } = require('../middleware/auth');
 const emailService = require('../services/emailService');
+const emailEventService = require('../services/emailEventService');
 const { validateRegister, validateLogin, validateForgotPassword, validateResetPassword } = require('../middleware/validation');
 
 const router = express.Router();
@@ -38,8 +39,8 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
 
       // Create new user
       const newUser = await pool.query(
-        `INSERT INTO users (email, name, google_id, password_hash) 
-         VALUES ($1, $2, $3, NULL) 
+        `INSERT INTO users (email, name, google_id, password_hash, email_verified) 
+         VALUES ($1, $2, $3, NULL, TRUE) 
          RETURNING id, email, name, google_id`,
         [
           profile.emails[0].value,
@@ -55,6 +56,11 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
         'INSERT INTO subscriptions (user_id, plan, status) VALUES ($1, $2, $3)',
         [user.id, 'free', 'active']
       );
+
+      // Trigger welcome email for new Google OAuth users
+      emailEventService.triggerWelcomeEmail(user.id, { hasPriorScan: false }).catch(err => {
+        console.error('Failed to send welcome email for Google OAuth user:', err);
+      });
 
       return done(null, user);
     } catch (error) {
@@ -123,9 +129,10 @@ router.post('/register', validateRegister, async (req, res) => {
       console.error('Failed to send verification email:', err);
     });
 
-    // Send welcome email
-    emailService.sendWelcomeEmail(email, name).catch(err => {
-      console.error('Failed to send welcome email:', err);
+    // Trigger welcome confirmation email via event system
+    // This checks if user had any prior scans (from anonymous usage) and personalizes the email
+    emailEventService.triggerWelcomeEmail(user.id, { hasPriorScan: false }).catch(err => {
+      console.error('Failed to send welcome confirmation email:', err);
     });
 
     const token = generateToken(user.id);

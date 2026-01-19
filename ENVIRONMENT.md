@@ -96,6 +96,8 @@ REDIS_PASSWORD=
 
 ```bash
 ENABLE_SCHEDULER=false        # Set to true to enable scheduled scans
+ENABLE_EMAIL_SCHEDULER=false  # Set to true to enable email notification scheduler
+                              # Alternatively, run: node server/workers/emailWorker.js
 ```
 
 ### Scan Settings

@@ -446,6 +446,14 @@ export default function ScanPage() {
               </div>
             )}
 
+            {/* Risk Indicator Notice */}
+            <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 px-4 py-2 rounded-lg w-fit">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+              </svg>
+              <span>Risk indicators are for informational purposes only • <Link href="/disclaimer" className="text-sage-600 hover:underline">Not legal advice</Link></span>
+            </div>
+
             {/* Executive Summary */}
             <div className="card p-8">
               <h2 className="font-display text-xl text-slate-900 mb-6">Executive Summary</h2>
@@ -652,13 +660,22 @@ export default function ScanPage() {
             )}
 
             {/* Disclaimer */}
-            {report?.disclaimer && (
-              <div className="p-6 rounded-2xl bg-slate-100 border border-slate-200">
-                <p className="text-sm text-slate-600 text-center italic">
-                  {report.disclaimer}
-                </p>
+            <div className="p-6 rounded-2xl bg-amber-50 border border-amber-200">
+              <div className="flex items-start gap-3">
+                <svg className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+                <div>
+                  <p className="text-sm font-medium text-amber-900 mb-1">Important Legal Notice</p>
+                  <p className="text-sm text-amber-800">
+                    {report?.disclaimer || 'These results are automated risk indicators for informational purposes only and do not constitute legal advice. Sentinel.ai is not a law firm. The absence of detected issues does not guarantee compliance, and identified risks may not constitute actual violations. Always consult with qualified legal counsel before making compliance decisions.'}
+                  </p>
+                  <Link href="/disclaimer" className="text-sm text-amber-700 hover:text-amber-900 underline mt-2 inline-block">
+                    Read full disclaimer →
+                  </Link>
+                </div>
               </div>
-            )}
+            </div>
           </div>
         )}
       </main>

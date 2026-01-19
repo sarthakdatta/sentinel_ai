@@ -128,6 +128,46 @@ logger.api = {
   },
 };
 
+logger.email = {
+  sent: (userId, emailType, messageId) => {
+    logger.info('Email sent', { 
+      event: 'email_sent', 
+      userId, 
+      emailType,
+      messageId,
+    });
+  },
+  failed: (userId, emailType, error) => {
+    logger.error('Email failed', { 
+      event: 'email_failed', 
+      userId, 
+      emailType,
+      error: error?.message || error,
+    });
+  },
+  skipped: (userId, emailType, reason) => {
+    logger.debug('Email skipped', { 
+      event: 'email_skipped', 
+      userId, 
+      emailType,
+      reason,
+    });
+  },
+  jobStarted: (jobType) => {
+    logger.info('Email job started', { event: 'email_job_started', jobType });
+  },
+  jobCompleted: (jobType, processed, triggered, errors, durationMs) => {
+    logger.info('Email job completed', { 
+      event: 'email_job_completed', 
+      jobType,
+      processed,
+      triggered,
+      errors,
+      durationMs,
+    });
+  },
+};
+
 module.exports = logger;
 
 

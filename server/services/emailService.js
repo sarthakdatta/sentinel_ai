@@ -380,6 +380,355 @@ class EmailService {
       throw error;
     }
   }
+
+  /**
+   * Send welcome confirmation email (activation email)
+   * This is the primary signup confirmation that welcomes users and prompts first scan
+   */
+  async sendWelcomeConfirmationEmail(email, name, options = {}) {
+    try {
+      const { hasPriorScan = false, latestScan = null } = options;
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const dashboardUrl = `${appUrl}/dashboard`;
+      
+      // Dynamic CTA based on whether user has a prior scan
+      let ctaSection;
+      if (hasPriorScan && latestScan) {
+        const reportUrl = `${appUrl}/scan/${latestScan.id}`;
+        ctaSection = `
+          <div style="background: linear-gradient(135deg, #f0f9f4 0%, #e8f5e9 100%); padding: 24px; border-radius: 12px; margin: 24px 0; border-left: 4px solid #4a7c59;">
+            <h3 style="margin: 0 0 12px 0; color: #2d5a3d;">🎉 Your Report is Ready</h3>
+            <p style="margin: 0 0 16px 0; color: #333;">We noticed you already ran a scan! Your compliance report for <strong>${latestScan.domain}</strong> is waiting for you.</p>
+            <p style="margin: 0 0 8px 0; color: #666; font-size: 14px;">
+              <strong>Risk Score:</strong> ${latestScan.risk_score}/100 (${latestScan.risk_level.toUpperCase()})
+            </p>
+            <a href="${reportUrl}" 
+               style="background-color: #4a7c59; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; margin-top: 12px;">
+              View Your Report →
+            </a>
+          </div>
+        `;
+      } else {
+        ctaSection = `
+          <div style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); padding: 28px; border-radius: 12px; margin: 24px 0; text-align: center;">
+            <h3 style="margin: 0 0 12px 0; color: white;">🔍 Run Your First Scan</h3>
+            <p style="margin: 0 0 20px 0; color: #b0b0c0;">
+              Enter your website URL and get a comprehensive ADA & privacy compliance report in under 2 minutes.
+            </p>
+            <a href="${dashboardUrl}" 
+               style="background-color: #4a7c59; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; font-size: 16px;">
+              Start Free Scan →
+            </a>
+          </div>
+        `;
+      }
+
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: email,
+        subject: 'Welcome to Sentinel.ai — Your Account is Ready',
+        html: `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+            
+            <!-- Header -->
+            <div style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); padding: 32px; text-align: center;">
+              <h1 style="margin: 0; color: white; font-size: 28px; font-weight: 700;">🛡️ Sentinel.ai</h1>
+              <p style="margin: 8px 0 0 0; color: #b0b0c0; font-size: 14px;">Legal Risk Intelligence</p>
+            </div>
+
+            <!-- Body -->
+            <div style="padding: 32px;">
+              <h2 style="color: #1a1a2e; margin: 0 0 16px 0;">Welcome${name ? `, ${name}` : ''}!</h2>
+              
+              <p style="color: #333; line-height: 1.6; margin: 0 0 16px 0;">
+                Your Sentinel.ai account is now active. You're ready to start monitoring your website's 
+                legal and accessibility compliance.
+              </p>
+
+              ${ctaSection}
+
+              <!-- What We Check -->
+              <h3 style="color: #1a1a2e; margin: 32px 0 16px 0; border-bottom: 2px solid #f0f0f0; padding-bottom: 8px;">
+                What Sentinel Checks
+              </h3>
+              
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <strong style="color: #1a1a2e;">♿ ADA/WCAG 2.1</strong>
+                    <p style="margin: 4px 0 0 0; color: #666; font-size: 14px;">
+                      Accessibility for users with disabilities
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <strong style="color: #1a1a2e;">🔒 GDPR</strong>
+                    <p style="margin: 4px 0 0 0; color: #666; font-size: 14px;">
+                      Cookie consent, privacy policies, data rights
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <strong style="color: #1a1a2e;">📋 CalOPPA</strong>
+                    <p style="margin: 4px 0 0 0; color: #666; font-size: 14px;">
+                      California privacy requirements
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding: 12px 0;">
+                    <strong style="color: #1a1a2e;">👶 COPPA</strong>
+                    <p style="margin: 4px 0 0 0; color: #666; font-size: 14px;">
+                      Children's privacy protection
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Quick Tips -->
+              <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin-top: 24px;">
+                <h4 style="margin: 0 0 12px 0; color: #1a1a2e;">💡 Quick Tips</h4>
+                <ul style="margin: 0; padding-left: 20px; color: #555; line-height: 1.8;">
+                  <li>Start with your homepage or highest-traffic page</li>
+                  <li>Check your checkout flow and signup forms</li>
+                  <li>Review any pages collecting personal data</li>
+                </ul>
+              </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div style="background: #f8f9fa; padding: 24px 32px; text-align: center; border-top: 1px solid #e0e0e0;">
+              <p style="margin: 0 0 8px 0; color: #666; font-size: 13px;">
+                Questions? Reply to this email — we read every message.
+              </p>
+              <p style="margin: 0; color: #999; font-size: 12px;">
+                © ${new Date().getFullYear()} Sentinel.ai • 
+                <a href="${appUrl}/privacy" style="color: #4a7c59;">Privacy</a> • 
+                <a href="${appUrl}/terms" style="color: #4a7c59;">Terms</a>
+              </p>
+            </div>
+
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Welcome confirmation email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log('Welcome confirmation email would be sent to:', email);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send welcome confirmation email error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Send scan quota urgency email
+   * Creates urgency around unused scans to drive product engagement
+   */
+  async sendQuotaUrgencyEmail(email, name, options = {}) {
+    try {
+      const {
+        emailType,
+        scansRemaining,
+        scansLimit,
+        scansUsed,
+        resetDate,
+        daysUntilReset,
+        websites = [],
+        plan,
+      } = options;
+
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      const dashboardUrl = `${appUrl}/dashboard`;
+      const resetDateStr = resetDate.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+
+      // Subject line based on urgency
+      const subjects = {
+        scan_quota_2_remaining: `⚡ 2 scans remaining this month — don't let them expire`,
+        scan_quota_1_remaining: `🔴 Last scan remaining — use it before ${resetDateStr}`,
+        scan_quota_5_day_reminder: `📅 ${scansRemaining} unused scan${scansRemaining > 1 ? 's' : ''} expire in 5 days`,
+        scan_quota_24_hour_reminder: `⏰ Final reminder: ${scansRemaining} scan${scansRemaining > 1 ? 's' : ''} expire tomorrow`,
+      };
+
+      // Urgency messaging based on type
+      const urgencyBlocks = {
+        scan_quota_2_remaining: {
+          emoji: '⚡',
+          headline: 'You have 2 scans remaining',
+          color: '#f59e0b',
+          message: `Your ${plan.charAt(0).toUpperCase() + plan.slice(1)} plan includes ${scansLimit} scans/month. You've used ${scansUsed} — time to put the rest to work!`,
+        },
+        scan_quota_1_remaining: {
+          emoji: '🔴',
+          headline: 'Only 1 scan left this month',
+          color: '#ef4444',
+          message: `This is your last scan before your quota resets on ${resetDateStr}. Make it count!`,
+        },
+        scan_quota_5_day_reminder: {
+          emoji: '📅',
+          headline: `${scansRemaining} scan${scansRemaining > 1 ? 's' : ''} expire in 5 days`,
+          color: '#3b82f6',
+          message: `Your monthly scans reset on ${resetDateStr}. Don't leave value on the table — here's how to use them:`,
+        },
+        scan_quota_24_hour_reminder: {
+          emoji: '⏰',
+          headline: `Final reminder: ${scansRemaining} scan${scansRemaining > 1 ? 's' : ''} expire tomorrow`,
+          color: '#ef4444',
+          message: `Last chance! Your quota resets tomorrow at midnight. Run a quick scan to maximize your plan:`,
+        },
+      };
+
+      const urgency = urgencyBlocks[emailType] || urgencyBlocks.scan_quota_2_remaining;
+
+      // Build website suggestions section
+      let websiteSuggestions = '';
+      if (websites.length > 0) {
+        const websiteRows = websites.map(w => `
+          <tr>
+            <td style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
+              <strong style="color: #1a1a2e;">${w.domain}</strong>
+              ${w.last_risk_score !== null ? `
+                <span style="margin-left: 12px; padding: 4px 8px; background: ${w.last_risk_score > 50 ? '#fef3c7' : '#d1fae5'}; border-radius: 4px; font-size: 12px;">
+                  Risk: ${w.last_risk_score}/100
+                </span>
+              ` : ''}
+            </td>
+            <td style="padding: 12px; border-bottom: 1px solid #f0f0f0; text-align: right;">
+              <a href="${dashboardUrl}/websites/${w.id}" 
+                 style="color: #4a7c59; text-decoration: none; font-weight: 500;">
+                Scan Now →
+              </a>
+            </td>
+          </tr>
+        `).join('');
+
+        websiteSuggestions = `
+          <div style="margin: 24px 0;">
+            <h4 style="color: #1a1a2e; margin: 0 0 12px 0;">Your Websites</h4>
+            <table style="width: 100%; border-collapse: collapse; background: #f8f9fa; border-radius: 8px; overflow: hidden;">
+              ${websiteRows}
+            </table>
+          </div>
+        `;
+      }
+
+      // Ideas for using remaining scans
+      const scanIdeas = `
+        <div style="background: #f0f9f4; padding: 20px; border-radius: 8px; margin: 24px 0;">
+          <h4 style="margin: 0 0 12px 0; color: #2d5a3d;">💡 Ideas for Your ${scansRemaining > 1 ? 'Remaining Scans' : 'Last Scan'}</h4>
+          <ul style="margin: 0; padding-left: 20px; color: #555; line-height: 1.8;">
+            <li><strong>Re-scan after fixes</strong> — verify your improvements</li>
+            <li><strong>Check new pages</strong> — recently launched features or landing pages</li>
+            <li><strong>Audit your checkout</strong> — high-risk for compliance issues</li>
+            <li><strong>Test mobile experience</strong> — often has different accessibility issues</li>
+          </ul>
+        </div>
+      `;
+
+      const mailOptions = {
+        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        to: email,
+        subject: subjects[emailType] || subjects.scan_quota_2_remaining,
+        html: `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
+            
+            <!-- Header with urgency -->
+            <div style="background: ${urgency.color}; padding: 24px; text-align: center;">
+              <span style="font-size: 48px;">${urgency.emoji}</span>
+              <h1 style="margin: 12px 0 0 0; color: white; font-size: 22px; font-weight: 700;">
+                ${urgency.headline}
+              </h1>
+            </div>
+
+            <!-- Body -->
+            <div style="padding: 32px;">
+              <p style="color: #333; line-height: 1.6; margin: 0 0 20px 0;">
+                Hi${name ? ` ${name}` : ''},
+              </p>
+              
+              <p style="color: #333; line-height: 1.6; margin: 0 0 20px 0;">
+                ${urgency.message}
+              </p>
+
+              <!-- Scan meter visual -->
+              <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin: 24px 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                  <span style="color: #666; font-size: 14px;">Scans Used</span>
+                  <span style="color: #1a1a2e; font-weight: 600;">${scansUsed} of ${scansLimit}</span>
+                </div>
+                <div style="background: #e0e0e0; height: 8px; border-radius: 4px; overflow: hidden;">
+                  <div style="background: ${urgency.color}; height: 100%; width: ${(scansUsed / scansLimit) * 100}%; border-radius: 4px;"></div>
+                </div>
+                <p style="margin: 12px 0 0 0; color: #666; font-size: 13px; text-align: center;">
+                  Resets on ${resetDateStr}
+                </p>
+              </div>
+
+              ${websiteSuggestions}
+
+              ${scanIdeas}
+
+              <!-- CTA -->
+              <div style="text-align: center; margin: 32px 0;">
+                <a href="${dashboardUrl}" 
+                   style="background-color: #4a7c59; color: white; padding: 16px 32px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; font-size: 16px;">
+                  Run a Scan Now →
+                </a>
+              </div>
+
+              <!-- Upgrade hint -->
+              ${plan === 'basic' ? `
+                <div style="background: linear-gradient(135deg, #f8f4ff 0%, #f0e6ff 100%); padding: 20px; border-radius: 8px; border-left: 4px solid #8b5cf6;">
+                  <p style="margin: 0; color: #5b21b6; font-size: 14px;">
+                    <strong>Need more scans?</strong> Upgrade to Pro for 4 scans/month plus privacy scanning and alerts.
+                    <a href="${appUrl}/plans" style="color: #7c3aed; font-weight: 600;">See plans →</a>
+                  </p>
+                </div>
+              ` : ''}
+
+            </div>
+
+            <!-- Footer -->
+            <div style="background: #f8f9fa; padding: 24px 32px; text-align: center; border-top: 1px solid #e0e0e0;">
+              <p style="margin: 0 0 8px 0; color: #666; font-size: 13px;">
+                This is a product notification from Sentinel.ai
+              </p>
+              <p style="margin: 0; color: #999; font-size: 12px;">
+                © ${new Date().getFullYear()} Sentinel.ai • 
+                <a href="${appUrl}/dashboard/settings" style="color: #4a7c59;">Email preferences</a>
+              </p>
+            </div>
+
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log('Quota urgency email sent:', info.messageId);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log('Quota urgency email would be sent to:', email);
+        console.log('Email type:', emailType);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send quota urgency email error:', error);
+      return { success: false, error: error.message };
+    }
+  }
 }
 
 module.exports = new EmailService();

@@ -623,6 +623,12 @@ function PricingSection() {
             </a>
           </div>
         </div>
+
+        {/* Pricing Disclaimer */}
+        <p className="mt-8 text-center text-xs text-slate-500 max-w-2xl mx-auto">
+          All plans include automated risk scanning only. Sentinel.ai does not provide legal advice, legal services, 
+          or guarantee compliance with any law. <Link href="/disclaimer" className="text-sage-600 hover:underline">Read our full disclaimer</Link>.
+        </p>
       </div>
     </section>
   );
@@ -768,9 +774,10 @@ function Footer() {
           <div>
             <h4 className="font-medium text-white mb-4">Legal</h4>
             <ul className="space-y-2 text-sm">
-              <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Cookie Policy</a></li>
+              <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
+              <li><Link href="/cookies" className="hover:text-white transition-colors">Cookie Policy</Link></li>
+              <li><Link href="/disclaimer" className="hover:text-white transition-colors">Disclaimer</Link></li>
             </ul>
           </div>
           
@@ -788,8 +795,8 @@ function Footer() {
           <p className="text-sm">
             © {new Date().getFullYear()} Sentinel.ai. All rights reserved.
           </p>
-          <p className="text-xs text-slate-500 max-w-md text-center md:text-right">
-            Sentinel.ai provides automated risk indicators for informational purposes only and does not constitute legal advice.
+          <p className="text-xs text-slate-500 max-w-lg text-center md:text-right">
+            Sentinel.ai provides automated risk indicators for informational purposes only. We are not a law firm and do not provide legal advice. <Link href="/disclaimer" className="text-slate-400 hover:text-white underline">Full disclaimer</Link>
           </p>
         </div>
       </div>

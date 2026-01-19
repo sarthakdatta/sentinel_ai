@@ -377,7 +377,10 @@ export default function DashboardPage() {
         {/* Scans List */}
         <div className="card overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-            <h2 className="font-display text-lg text-slate-900">Recent Scans</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-lg text-slate-900">Recent Scans</h2>
+              <span className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded">Risk indicators only • <Link href="/disclaimer" className="text-sage-600 hover:underline">Not legal advice</Link></span>
+            </div>
             <span className="text-sm text-slate-500">{scans.length} total</span>
           </div>
 

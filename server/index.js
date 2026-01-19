@@ -18,6 +18,7 @@ const alertsRoutes = require('./routes/alerts');
 const schedulesRoutes = require('./routes/schedules');
 const websitesRoutes = require('./routes/websites');
 const scheduler = require('./services/scheduler');
+const emailWorker = require('./workers/emailWorker');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -156,6 +157,13 @@ app.listen(PORT, () => {
   // Start the scan scheduler (only if enabled)
   if (process.env.ENABLE_SCHEDULER === 'true') {
     scheduler.startScheduler();
+  }
+  
+  // Start the email scheduler (only if enabled)
+  // Can also be run as a separate worker process: node server/workers/emailWorker.js
+  if (process.env.ENABLE_EMAIL_SCHEDULER === 'true') {
+    emailWorker.startEmailScheduler();
+    console.log('📧 Email scheduler started');
   }
 });
 

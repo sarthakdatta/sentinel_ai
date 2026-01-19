@@ -15,6 +15,7 @@ const riskScorer = require('../services/riskScorer');
 const subscriptionService = require('../services/subscription');
 const alertsService = require('../services/alerts');
 const riskTracking = require('../services/riskTracking');
+const emailEventService = require('../services/emailEventService');
 
 // Number of concurrent jobs this worker can process
 const CONCURRENCY = parseInt(process.env.SCAN_WORKER_CONCURRENCY || '2', 10);
@@ -215,6 +216,12 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
       domain || url,
       team_id
     );
+    
+    // Evaluate scan quota emails after each scan completion
+    // This triggers urgency emails when user is running low on scans
+    emailEventService.evaluateQuotaEmails(user_id).catch(err => {
+      console.error(`Failed to evaluate quota emails for user ${user_id}:`, err);
+    });
     
     console.log(`✅ Scan ${scanId} completed: ${findings.length} findings, risk score: ${riskScore}`);
     
