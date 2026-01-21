@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS websites (
   company_location VARCHAR(100),
   applicable_jurisdictions JSONB DEFAULT '[]',
   free_scan_used BOOLEAN DEFAULT FALSE,
-  baseline_scan_id UUID REFERENCES scans(id),
+  baseline_scan_id UUID, -- Foreign key added via migration after scans table exists
   baseline_hash JSONB,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

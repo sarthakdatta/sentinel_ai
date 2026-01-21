@@ -31,7 +31,7 @@ const poolConfig = {
   max: 10, // Increased pool size
   idleTimeoutMillis: 30000, // Close idle clients after 30 seconds
   connectionTimeoutMillis: 20000, // Increased timeout for remote connections
-  statement_timeout: 30000, // Query timeout
+  // statement_timeout removed - not supported by Fly.io managed Postgres (pgbouncer)
   keepAlive: true, // Enable TCP keep-alive
   keepAliveInitialDelayMillis: 10000, // Start keep-alive after 10 seconds
 };
