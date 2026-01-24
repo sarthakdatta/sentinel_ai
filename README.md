@@ -190,6 +190,11 @@ sentinel/
 - Risk scoring: Low=1, Medium=3, High=5 points
 - Risk levels: Low (0-5), Moderate (6-15), High (16+)
 
+## Deploy to Fly.io
+
+- **Backend (sentinel-api):** [FLY_DEPLOY_SETUP.md](./FLY_DEPLOY_SETUP.md) — GitHub Actions + deploy token.
+- **Database (sentinel-api-db):** [FLY_POSTGRES_SETUP.md](./FLY_POSTGRES_SETUP.md) — run `./scripts/setup-fly-postgres.sh` to fix "hasn't been deployed yet" and attach Postgres.
+
 ## Next Steps (Future Enhancements)
 
 - [ ] Stripe payment integration (subscriptions)

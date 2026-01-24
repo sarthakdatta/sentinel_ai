@@ -792,7 +792,7 @@ class EmailService {
       const mailOptions = {
         from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
         to: scan.email,
-        subject: `⚠️ Your site has ${scan.risk_score} compliance risks - Protection needed`,
+        subject: `⚠️ Your site has ${breakdown.total_findings || 0} compliance issues - Protection needed`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <div style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
@@ -805,7 +805,7 @@ class EmailService {
               </p>
               
               <p style="font-size: 16px; color: #374151; line-height: 1.6;">
-                We just scanned <strong>${scan.domain}</strong> and found <strong style="color: #ef4444;">${scan.risk_score} compliance risks</strong> that could expose you to legal action.
+                We just scanned <strong>${scan.domain}</strong> and found <strong style="color: #ef4444;">${breakdown.total_findings || 0} compliance issues</strong> that could expose you to legal action.
               </p>
 
               <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 20px; margin: 25px 0; border-radius: 5px;">

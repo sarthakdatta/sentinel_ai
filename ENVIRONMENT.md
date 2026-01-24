@@ -116,10 +116,12 @@ SENTRY_DSN=                   # Sentry DSN for error tracking
 
 ### Fly.io
 
-**App secrets** (set via Fly CLI or dashboard):
+**Database (Fly Postgres):**  
+Use [FLY_POSTGRES_SETUP.md](./FLY_POSTGRES_SETUP.md) and run `./scripts/setup-fly-postgres.sh`. That sets up **sentinel-api-db** and attaches it to **sentinel-api**, which automatically sets `DATABASE_URL`. Then run migrations (see that doc).
+
+**Other app secrets** (set via Fly CLI or dashboard):
 
 ```bash
-fly secrets set DATABASE_URL="postgresql://..."
 fly secrets set JWT_SECRET="..."
 fly secrets set SESSION_SECRET="..."
 fly secrets set STRIPE_SECRET_KEY="sk_live_..."
@@ -135,8 +137,22 @@ fly secrets set SMTP_PASS="..."
 
 Set these in the Vercel dashboard under Project Settings > Environment Variables:
 
-- `NEXT_PUBLIC_API_URL` - Your Fly.io backend URL (e.g., https://sentinel-api.fly.dev)
-- `NEXT_PUBLIC_APP_URL` - Your Vercel frontend URL (e.g., https://sentinel.ai)
+**Option 1: Use Vercel Rewrites (Recommended)**
+- Don't set `NEXT_PUBLIC_API_URL` - leave it unset to use the rewrite in `vercel.json`
+- The rewrite will proxy `/api/*` requests to `https://sentinel-api.fly.dev/api/*`
+- Set `NEXT_PUBLIC_APP_URL` - Your Vercel frontend URL (e.g., https://sentinel-ai-teal.vercel.app)
+
+**Option 2: Direct API URL (Recommended for fixing "route not found")**
+- Set `NEXT_PUBLIC_API_URL` - Your Fly.io backend URL **WITHOUT** the `/api` suffix
+  - ✅ Correct: `https://sentinel-api.fly.dev`
+  - ❌ Wrong: `https://sentinel-api.fly.dev/api` (this will cause double /api paths)
+- Set `NEXT_PUBLIC_APP_URL` - Your Vercel frontend URL (e.g., https://sentinel-ai-teal.vercel.app)
+
+**Troubleshooting "Route not found" error:**
+1. Check that `NEXT_PUBLIC_API_URL` is set to `https://sentinel-api.fly.dev` (no trailing slash, no `/api` suffix)
+2. Verify the backend is deployed and accessible: `curl https://sentinel-api.fly.dev/health`
+3. Check browser console for the exact URL being requested
+4. Ensure CORS is configured correctly on the backend (should allow your Vercel domain)
 
 ## Security Notes
 

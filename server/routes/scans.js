@@ -196,7 +196,7 @@ router.get('/:id', authenticateToken, validateUuidParam('id'), async (req, res) 
       [id]
     );
 
-    // Get applicable laws
+    // Get applicable laws from findings (laws that have findings)
     const lawsResult = await pool.query(
       `SELECT DISTINCT l.*
        FROM findings f
@@ -205,11 +205,52 @@ router.get('/:id', authenticateToken, validateUuidParam('id'), async (req, res) 
       [id]
     );
 
+    // Parse applicable_laws from scan record (all laws that were checked, even if no findings)
+    let applicableLawsCodes = [];
+    if (scan.applicable_laws) {
+      try {
+        applicableLawsCodes = typeof scan.applicable_laws === 'string' 
+          ? JSON.parse(scan.applicable_laws) 
+          : scan.applicable_laws;
+      } catch (e) {
+        console.error('Error parsing applicable_laws:', e);
+      }
+    }
+
+    // Get full law details for all applicable laws (not just ones with findings)
+    let allApplicableLaws = [];
+    if (applicableLawsCodes.length > 0) {
+      const allLawsResult = await pool.query(
+        `SELECT * FROM laws WHERE code = ANY($1)`,
+        [applicableLawsCodes]
+      );
+      allApplicableLaws = allLawsResult.rows;
+    } else {
+      // Fallback to laws from findings if applicable_laws not stored
+      allApplicableLaws = lawsResult.rows;
+    }
+
+    // Extract pages_scanned from scan_data if available
+    let pagesScanned = 1; // Default fallback
+    if (scan.scan_data) {
+      try {
+        const scanData = typeof scan.scan_data === 'string' ? JSON.parse(scan.scan_data) : scan.scan_data;
+        if (scanData.pages && typeof scanData.pages === 'object') {
+          pagesScanned = Object.keys(scanData.pages).length;
+        } else if (scanData.crawlStats && scanData.crawlStats.pagesScanned) {
+          pagesScanned = scanData.crawlStats.pagesScanned;
+        }
+      } catch (e) {
+        console.error('Error parsing scan_data for pages_scanned:', e);
+      }
+    }
+
     res.json({
       scan: {
         ...scan,
         findings: findingsResult.rows,
-        applicable_laws: lawsResult.rows,
+        applicable_laws: allApplicableLaws,
+        pages_scanned: pagesScanned,
         queue_status: queueStatus,
       },
     });

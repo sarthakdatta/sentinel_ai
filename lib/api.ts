@@ -1,10 +1,27 @@
-// In production, use empty string to leverage Vercel's rewrites to the backend
-// In development, default to localhost:3001
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? (
-  typeof window !== 'undefined' && window.location.hostname !== 'localhost' 
-    ? '' 
-    : 'http://localhost:3001'
-);
+// Determine API URL:
+// 1. If NEXT_PUBLIC_API_URL is explicitly set, use it
+// 2. In development (localhost), use http://localhost:3001
+// 3. In production, use empty string to leverage Vercel's rewrites
+const getApiUrl = () => {
+  // If explicitly set, use it
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
+  
+  // In browser, check if we're on localhost
+  if (typeof window !== 'undefined') {
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      return 'http://localhost:3001';
+    }
+    // Production: use empty string to leverage Vercel rewrites
+    return '';
+  }
+  
+  // Server-side: default to localhost for development
+  return 'http://localhost:3001';
+};
+
+const API_URL = getApiUrl();
 
 export interface User {
   id: string;
@@ -169,10 +186,41 @@ class ApiClient {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      headers,
-    });
+    // Construct URL properly, handling trailing slashes and preventing double /api
+    let url: string;
+    if (API_URL) {
+      // If API_URL is set, use it directly
+      // Remove trailing slash from API_URL and leading slash from endpoint if needed
+      const baseUrl = API_URL.endsWith('/') ? API_URL.slice(0, -1) : API_URL;
+      const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+      
+      // Prevent double /api if API_URL already includes /api
+      if (baseUrl.endsWith('/api') && path.startsWith('/api')) {
+        url = `${baseUrl}${path.slice(4)}`; // Remove /api from path
+      } else {
+        url = `${baseUrl}${path}`;
+      }
+    } else {
+      // Using Vercel rewrites - endpoint should start with /api
+      url = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers,
+      });
+    } catch (error: any) {
+      // Network error (backend unreachable, CORS, etc.)
+      console.error('Network error:', error);
+      console.error('Failed URL:', url);
+      throw new Error(
+        error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')
+          ? 'Unable to connect to the server. Please check your connection and try again.'
+          : `Network error: ${error.message || 'Unknown error'}`
+      );
+    }
 
     if (response.status === 401) {
       this.clearToken();
@@ -183,9 +231,37 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Request failed' }));
+      let errorData: any;
+      try {
+        errorData = await response.json();
+      } catch {
+        // If response is not JSON, create a generic error
+        errorData = { 
+          error: `Request failed with status ${response.status}`,
+          message: response.statusText || 'Request failed'
+        };
+      }
+      
+      // Log the failed request for debugging
+      console.error('API request failed:', {
+        url,
+        status: response.status,
+        statusText: response.statusText,
+        error: errorData,
+        path: errorData.path,
+        method: errorData.method
+      });
+      
+      // If it's a 404, provide more helpful error message
+      if (response.status === 404) {
+        const errorMsg = errorData.path 
+          ? `Route not found: ${errorData.method} ${errorData.path}. Check that NEXT_PUBLIC_API_URL is set correctly (should be https://sentinel-api.fly.dev without /api suffix).`
+          : 'Route not found. The API endpoint does not exist.';
+        throw new Error(errorMsg);
+      }
+      
       // Create error with validation details attached
-      const error = new Error(errorData.error || 'Request failed') as Error & { errors?: Array<{field: string, message: string}> };
+      const error = new Error(errorData.error || errorData.message || 'Request failed') as Error & { errors?: Array<{field: string, message: string}> };
       if (errorData.errors) {
         error.errors = errorData.errors;
       }

@@ -75,16 +75,52 @@ router.get('/:scanId', authenticateToken, async (req, res) => {
     // Get risk summary
     const riskSummary = riskScorer.getRiskSummary(findings);
 
+    // Extract pages_scanned from scan_data if available
+    let pagesScanned = 1; // Default fallback
+    if (scan.scan_data) {
+      try {
+        const scanData = typeof scan.scan_data === 'string' ? JSON.parse(scan.scan_data) : scan.scan_data;
+        if (scanData.pages && typeof scanData.pages === 'object') {
+          pagesScanned = Object.keys(scanData.pages).length;
+        } else if (scanData.crawlStats && scanData.crawlStats.pagesScanned) {
+          pagesScanned = scanData.crawlStats.pagesScanned;
+        }
+      } catch (e) {
+        console.error('Error parsing scan_data for pages_scanned:', e);
+      }
+    }
+
+    // Get all applicable laws (from scan record, not just ones with findings)
+    let allApplicableLaws = lawsResult.rows;
+    if (scan.applicable_laws) {
+      try {
+        const applicableLawsCodes = typeof scan.applicable_laws === 'string' 
+          ? JSON.parse(scan.applicable_laws) 
+          : scan.applicable_laws;
+        
+        if (Array.isArray(applicableLawsCodes) && applicableLawsCodes.length > 0) {
+          const allLawsResult = await pool.query(
+            `SELECT * FROM laws WHERE code = ANY($1) ORDER BY jurisdiction, name`,
+            [applicableLawsCodes]
+          );
+          allApplicableLaws = allLawsResult.rows;
+        }
+      } catch (e) {
+        console.error('Error parsing applicable_laws from scan:', e);
+      }
+    }
+
     // Build report
     const report = {
       executive_summary: {
         risk_score: scan.risk_score,
         risk_level: scan.risk_level,
         total_findings: findings.length,
-        applicable_laws: lawsResult.rows.length,
+        applicable_laws: allApplicableLaws.length,
+        pages_scanned: pagesScanned,
         scan_date: scan.completed_at,
       },
-      applicable_laws: lawsResult.rows,
+      applicable_laws: allApplicableLaws,
       privacy_risk_indicators: {
         total: privacyFindings.length,
         findings: privacyFindings,

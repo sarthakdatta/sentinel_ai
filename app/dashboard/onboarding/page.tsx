@@ -114,11 +114,87 @@ const COMPANY_SIZES = [
 ];
 
 const COMPLIANCE_GOALS = [
-  { id: 'ada', label: 'ADA / Accessibility', desc: 'Avoid accessibility lawsuits' },
-  { id: 'gdpr', label: 'GDPR', desc: 'EU privacy compliance' },
-  { id: 'ccpa', label: 'CCPA', desc: 'California privacy law' },
-  { id: 'general', label: 'General Compliance', desc: 'Overall risk reduction' },
+  { id: 'ada', label: 'ADA / Accessibility', desc: 'Americans with Disabilities Act - WCAG compliance' },
+  { id: 'gdpr', label: 'GDPR', desc: 'General Data Protection Regulation (EU)' },
+  { id: 'ccpa', label: 'CCPA / CPRA', desc: 'California Consumer Privacy Act' },
+  { id: 'eprivacy', label: 'ePrivacy Directive', desc: 'EU cookie consent requirements' },
+  { id: 'caloppa', label: 'CalOPPA', desc: 'California Online Privacy Protection Act' },
+  { id: 'coppa', label: 'COPPA', desc: 'Children\'s Online Privacy Protection Act' },
 ];
+
+// Convert risk score (weighted sum) to 1-10 scale
+// 1 = very safe, 10 = very high risk
+function normalizeRiskScore(riskScore: number): number {
+  if (riskScore <= 0) return 1;
+  if (riskScore <= 10) return Math.max(1, Math.ceil(riskScore / 5)); // 0-10 → 1-2
+  if (riskScore <= 30) return Math.ceil(2 + ((riskScore - 10) / 20) * 2); // 11-30 → 3-4
+  if (riskScore <= 60) return Math.ceil(4 + ((riskScore - 30) / 30) * 2); // 31-60 → 5-6
+  if (riskScore <= 100) return Math.ceil(6 + ((riskScore - 60) / 40) * 2); // 61-100 → 7-8
+  // 100+ → 9-10, using logarithmic scaling for very high scores
+  return Math.min(10, Math.ceil(8 + (Math.log10(riskScore / 100) / Math.log10(10)) * 2));
+}
+
+// Get risk level label and color
+function getRiskLevelInfo(score: number): { label: string; color: string; bgColor: string } {
+  if (score <= 2) return { label: 'Very Safe', color: 'text-emerald-400', bgColor: 'bg-emerald-500/20' };
+  if (score <= 4) return { label: 'Safe', color: 'text-green-400', bgColor: 'bg-green-500/20' };
+  if (score <= 6) return { label: 'Moderate', color: 'text-amber-400', bgColor: 'bg-amber-500/20' };
+  if (score <= 8) return { label: 'High', color: 'text-orange-400', bgColor: 'bg-orange-500/20' };
+  return { label: 'Very High', color: 'text-red-400', bgColor: 'bg-red-500/20' };
+}
+
+// Risk Score Slider Component
+function RiskScoreSlider({ score }: { score: number }) {
+  const normalizedScore = normalizeRiskScore(score);
+  const riskInfo = getRiskLevelInfo(normalizedScore);
+  const percentage = (normalizedScore / 10) * 100;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-2xl font-bold text-white">{normalizedScore}</span>
+          <span className="text-sm text-slate-400">/ 10</span>
+        </div>
+        <div className={`px-3 py-1 rounded-full ${riskInfo.bgColor} border border-white/10`}>
+          <span className={`text-sm font-medium ${riskInfo.color}`}>{riskInfo.label}</span>
+        </div>
+      </div>
+      
+      {/* Slider Track */}
+      <div className="relative w-full h-3 bg-slate-700 rounded-full overflow-hidden">
+        {/* Gradient fill based on score */}
+        <div
+          className="absolute left-0 top-0 h-full transition-all duration-500 rounded-full"
+          style={{
+            width: `${percentage}%`,
+            background: normalizedScore <= 2
+              ? 'linear-gradient(to right, #10b981, #34d399)'
+              : normalizedScore <= 4
+              ? 'linear-gradient(to right, #34d399, #84cc16)'
+              : normalizedScore <= 6
+              ? 'linear-gradient(to right, #fbbf24, #f59e0b)'
+              : normalizedScore <= 8
+              ? 'linear-gradient(to right, #f97316, #ef4444)'
+              : 'linear-gradient(to right, #ef4444, #dc2626)',
+          }}
+        />
+        {/* Marker */}
+        <div
+          className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-lg border-2 border-slate-900 transition-all duration-500"
+          style={{ left: `calc(${percentage}% - 8px)` }}
+        />
+      </div>
+      
+      {/* Scale markers */}
+      <div className="flex justify-between text-xs text-slate-500">
+        <span>1 (Safe)</span>
+        <span>5 (Moderate)</span>
+        <span>10 (Very High)</span>
+      </div>
+    </div>
+  );
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -366,7 +442,7 @@ export default function OnboardingPage() {
 
   const goToUpgrade = () => {
     setShowUpgradeModal(false);
-    router.push('/plans?onboarding_scan=true');
+    router.push('/plans?onboarding_scan=true&plan=pro');
   };
 
   const goToScanResults = () => {
@@ -554,6 +630,7 @@ export default function OnboardingPage() {
 
               <div>
                 <label className="block text-sm font-medium text-slate-300 mb-2">What are your compliance goals?</label>
+                <p className="text-xs text-slate-400 mb-3">Select all compliance frameworks you're interested in monitoring:</p>
                 <div className="grid grid-cols-2 gap-3">
                   {COMPLIANCE_GOALS.map(goal => (
                     <button
@@ -653,7 +730,8 @@ export default function OnboardingPage() {
                 </div>
                 <p className="text-slate-300 text-lg mb-2">
                   Your site has <span className="text-red-400 font-bold">
-                    {scanResult?.scan?.risk_score ?? scanReport?.executive_summary?.risk_score ?? 0} compliance risks
+                    {scanResult?.scan?.findings_count ?? scanReport?.executive_summary?.total_findings ?? 
+                      ((scanReport?.privacy_risk_indicators?.total || 0) + (scanReport?.accessibility_risk_indicators?.total || 0))} compliance issues
                   </span>
                 </p>
                 <p className="text-slate-400 text-sm">
@@ -702,11 +780,11 @@ export default function OnboardingPage() {
                 <>
                   {/* Risk Overview - Always Visible */}
                   <div className="grid grid-cols-2 gap-4 mb-6">
-                    <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
-                      <div className="text-3xl font-bold text-white mb-1">
-                        {scanResult.scan?.risk_score ?? scanReport?.executive_summary?.risk_score ?? 0}
-                      </div>
-                      <div className="text-sm text-slate-400">Risk Score</div>
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                      <div className="text-sm text-slate-400 mb-3">Risk Score (1-10)</div>
+                      <RiskScoreSlider 
+                        score={scanResult.scan?.risk_score ?? scanReport?.executive_summary?.risk_score ?? 0} 
+                      />
                     </div>
                     <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center">
                       <div className="text-3xl font-bold text-white mb-1">
@@ -745,53 +823,60 @@ export default function OnboardingPage() {
                     );
                   })()}
 
-                  {/* Fully Visible Issues (1-2) */}
+                  {/* Fully Visible Issues (1-2) - BLURRED for Free */}
                   {(() => {
                     const { visible } = getVisibleFindings();
                     if (visible.length === 0) return null;
                     
                     return (
-                      <div className="space-y-3 mb-6">
-                        <h3 className="font-medium text-white">Detected Issues</h3>
-                        {visible.map((finding: any, idx: number) => (
-                          <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10">
-                            <div className="flex items-start gap-3 mb-2">
-                              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-medium ${
-                                finding.severity === 'high' ? 'bg-red-500/20 text-red-400' :
-                                finding.severity === 'medium' ? 'bg-amber-500/20 text-amber-400' :
-                                'bg-blue-500/20 text-blue-400'
-                              }`}>
-                                {finding.severity === 'high' ? 'H' : finding.severity === 'medium' ? 'M' : 'L'}
-                              </div>
-                              <div className="flex-1">
-                                <div className="font-medium text-white mb-1">{finding.description}</div>
-                                <div className="text-sm text-slate-400 mb-2">
-                                  Applies to: {finding.law_name || 'Multiple regulations'}
+                      <div className="relative mb-6">
+                        {/* Blurred Content */}
+                        <div className="space-y-3 blur-md opacity-40 pointer-events-none">
+                          <h3 className="font-medium text-white">Detected Issues</h3>
+                          {visible.map((finding: any, idx: number) => (
+                            <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10">
+                              <div className="flex items-start gap-3 mb-2">
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-medium ${
+                                  finding.severity === 'high' ? 'bg-red-500/20 text-red-400' :
+                                  finding.severity === 'medium' ? 'bg-amber-500/20 text-amber-400' :
+                                  'bg-blue-500/20 text-blue-400'
+                                }`}>
+                                  {finding.severity === 'high' ? 'H' : finding.severity === 'medium' ? 'M' : 'L'}
                                 </div>
-                                {/* Show only first bullet of remediation */}
-                                {finding.remediation && (
-                                  <div className="text-sm text-slate-300">
-                                    <span className="font-medium">Fix:</span> {finding.remediation.split('\n')[0]}
+                                <div className="flex-1">
+                                  <div className="font-medium text-white mb-1">{finding.description}</div>
+                                  <div className="text-sm text-slate-400 mb-2">
+                                    Applies to: {finding.law_name || 'Multiple regulations'}
                                   </div>
-                                )}
+                                  {finding.remediation && (
+                                    <div className="text-sm text-slate-300">
+                                      <span className="font-medium">Fix:</span> {finding.remediation.split('\n')[0]}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                            {/* Locked: Full explanation */}
-                            <div 
-                              onClick={() => handleUpgradeTrigger('view_full_fix')}
-                              className="mt-3 pt-3 border-t border-white/10 cursor-pointer group"
-                            >
-                              <div className="flex items-center justify-between text-sm">
-                                <span className="text-slate-400 group-hover:text-white transition-colors">
-                                  🔒 Full legal risk explanation & step-by-step fixes
-                                </span>
-                                <span className="text-sage-400 group-hover:text-sage-300 transition-colors">
-                                  Unlock →
-                                </span>
-                              </div>
-                            </div>
+                          ))}
+                        </div>
+                        {/* Overlay with Lock - Better UI */}
+                        <div 
+                          onClick={() => handleUpgradeTrigger('view_issues')}
+                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-sage-500/30 hover:border-sage-500/50"
+                        >
+                          <div className="w-16 h-16 rounded-full bg-sage-500/20 border-2 border-sage-500/40 flex items-center justify-center mb-4">
+                            <LockIcon />
                           </div>
-                        ))}
+                          <p className="text-lg font-semibold text-white mb-1">
+                            Unlock {visible.length} Detected Issue{visible.length > 1 ? 's' : ''}
+                          </p>
+                          <p className="text-sm text-slate-300 mb-3">
+                            See full details and remediation steps
+                          </p>
+                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-500/20 border border-sage-500/40">
+                            <span className="text-sm font-medium text-sage-300">Upgrade to Pro</span>
+                            <ArrowRightIcon />
+                          </div>
+                        </div>
                       </div>
                     );
                   })()}
@@ -803,7 +888,7 @@ export default function OnboardingPage() {
                     
                     return (
                       <div className="relative mb-6">
-                        <div className="p-4 rounded-xl bg-white/5 border border-white/10 opacity-60 blur-sm pointer-events-none">
+                        <div className="p-4 rounded-xl bg-white/5 border border-white/10 opacity-40 blur-md pointer-events-none">
                           <h3 className="font-medium text-white mb-3">All Detected Issues</h3>
                           <ul className="space-y-2">
                             {titles.map((finding: any, idx: number) => (
@@ -816,13 +901,20 @@ export default function OnboardingPage() {
                         </div>
                         <div 
                           onClick={() => handleUpgradeTrigger('view_all_issues')}
-                          className="absolute inset-0 bg-white/80 backdrop-blur-sm rounded-xl cursor-pointer flex items-center justify-center hover:bg-white/90 transition z-10"
+                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-sage-500/30 hover:border-sage-500/50"
                         >
-                          <div className="text-center p-4">
+                          <div className="w-16 h-16 rounded-full bg-sage-500/20 border-2 border-sage-500/40 flex items-center justify-center mb-4">
                             <LockIcon />
-                            <p className="text-sm text-slate-700 mt-2 font-medium">
-                              Unlock all {titles.length} issues
-                            </p>
+                          </div>
+                          <p className="text-lg font-semibold text-white mb-1">
+                            Unlock All {titles.length} Issues
+                          </p>
+                          <p className="text-sm text-slate-300 mb-3">
+                            View complete list with full details
+                          </p>
+                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-500/20 border border-sage-500/40">
+                            <span className="text-sm font-medium text-sage-300">Upgrade to Pro</span>
+                            <ArrowRightIcon />
                           </div>
                         </div>
                       </div>
@@ -830,51 +922,69 @@ export default function OnboardingPage() {
                   })()}
 
                   {/* Locked Features */}
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
-                    <h3 className="font-medium text-white mb-4">Step 2 of 4: Full Risk Analysis</h3>
+                  <div 
+                    onClick={() => handleUpgradeTrigger('risk_analysis')}
+                    className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-medium text-white">Step 2 of 4: Full Risk Analysis</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                    </div>
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm opacity-60">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <span className="text-slate-300">📊 Detailed risk breakdown by page</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
-                      <div className="flex items-center justify-between text-sm opacity-60">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <span className="text-slate-300">📋 Complete legal compliance mapping</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
-                    <h3 className="font-medium text-white mb-4">Step 3 of 4: Fix Guidance</h3>
+                  <div 
+                    onClick={() => handleUpgradeTrigger('fix_guidance')}
+                    className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-medium text-white">Step 3 of 4: Fix Guidance</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                    </div>
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm opacity-60">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <span className="text-slate-300">🔧 Step-by-step remediation instructions</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
-                      <div className="flex items-center justify-between text-sm opacity-60">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <span className="text-slate-300">💾 Auto-generated compliance reports</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
-                    <h3 className="font-medium text-white mb-4">Step 4 of 4: Continuous Protection</h3>
+                  <div 
+                    onClick={() => handleUpgradeTrigger('continuous_protection')}
+                    className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-medium text-white">Step 4 of 4: Continuous Protection</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                    </div>
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between text-sm opacity-60">
-                        <label className="text-slate-300 cursor-not-allowed">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
+                        <label className="text-slate-300 cursor-pointer">
                           <input type="checkbox" disabled className="mr-2" /> Enable weekly scans
                         </label>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
-                      <div className="flex items-center justify-between text-sm opacity-60">
-                        <label className="text-slate-300 cursor-not-allowed">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
+                        <label className="text-slate-300 cursor-pointer">
                           <input type="checkbox" disabled className="mr-2" /> Enable lawsuit-risk alerts
                         </label>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
-                      <div className="flex items-center justify-between text-sm opacity-60">
-                        <label className="text-slate-300 cursor-not-allowed">
+                      <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
+                        <label className="text-slate-300 cursor-pointer">
                           <input type="checkbox" disabled className="mr-2" /> Enable compliance reports
                         </label>
                         <span className="text-slate-500">🔒 Locked</span>
@@ -902,14 +1012,21 @@ export default function OnboardingPage() {
                   <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-red-100 flex items-center justify-center">
                     <XCircleIcon />
                   </div>
-                  <h2 className="font-display text-2xl text-slate-900 mb-2">Your Site Is Unprotected</h2>
+                  <h2 className="font-display text-2xl text-slate-900 mb-2">Upgrade to Pro</h2>
                   <p className="text-slate-600">
                     {upgradeTrigger === 'view_full_report' && 'Get full access to all detected risks and fixes'}
                     {upgradeTrigger === 'view_full_fix' && 'See step-by-step remediation instructions for this issue'}
+                    {upgradeTrigger === 'view_issues' && 'View all detected compliance issues in detail'}
                     {upgradeTrigger === 'view_all_issues' && 'View all detected compliance issues in detail'}
+                    {upgradeTrigger === 'risk_analysis' && 'Unlock detailed risk breakdown by page and legal compliance mapping'}
+                    {upgradeTrigger === 'fix_guidance' && 'Get step-by-step remediation instructions and compliance reports'}
+                    {upgradeTrigger === 'continuous_protection' && 'Enable continuous monitoring and legal alerts'}
                     {upgradeTrigger === 'activate_protection' && 'Enable continuous monitoring and legal alerts'}
                     {!upgradeTrigger && 'Upgrade to unlock full protection'}
                   </p>
+                  <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sage-50 border border-sage-200">
+                    <span className="text-sm font-medium text-sage-700">Requires Pro plan or higher</span>
+                  </div>
                 </div>
                 <div className="space-y-3 mb-6">
                   <div className="p-3 bg-red-50 rounded-lg text-sm">

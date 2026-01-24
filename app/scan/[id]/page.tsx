@@ -67,19 +67,31 @@ function PaywallLock({ children, title, description }: { children: React.ReactNo
   );
 }
 
+// Convert risk score (weighted sum) to 1-10 scale
+function normalizeRiskScore(riskScore: number): number {
+  if (riskScore <= 0) return 1;
+  if (riskScore <= 10) return Math.max(1, Math.ceil(riskScore / 5)); // 0-10 → 1-2
+  if (riskScore <= 30) return Math.ceil(2 + ((riskScore - 10) / 20) * 2); // 11-30 → 3-4
+  if (riskScore <= 60) return Math.ceil(4 + ((riskScore - 30) / 30) * 2); // 31-60 → 5-6
+  if (riskScore <= 100) return Math.ceil(6 + ((riskScore - 60) / 40) * 2); // 61-100 → 7-8
+  // 100+ → 9-10, using logarithmic scaling for very high scores
+  return Math.min(10, Math.ceil(8 + (Math.log10(riskScore / 100) / Math.log10(10)) * 2));
+}
+
 // Risk Score Gauge
 function RiskGauge({ score, level }: { score: number; level: string }) {
+  const normalizedScore = normalizeRiskScore(score);
+  
   const getColor = () => {
-    switch (level) {
-      case 'low': return { bg: 'bg-emerald-500', text: 'text-emerald-600' };
-      case 'moderate': return { bg: 'bg-amber-500', text: 'text-amber-600' };
-      case 'high': return { bg: 'bg-red-500', text: 'text-red-600' };
-      default: return { bg: 'bg-slate-400', text: 'text-slate-600' };
-    }
+    if (normalizedScore <= 2) return { bg: 'bg-emerald-500', text: 'text-emerald-600' };
+    if (normalizedScore <= 4) return { bg: 'bg-green-500', text: 'text-green-600' };
+    if (normalizedScore <= 6) return { bg: 'bg-amber-500', text: 'text-amber-600' };
+    if (normalizedScore <= 8) return { bg: 'bg-orange-500', text: 'text-orange-600' };
+    return { bg: 'bg-red-500', text: 'text-red-600' };
   };
   
   const colors = getColor();
-  const percentage = Math.min(score / 30 * 100, 100); // Assuming max score of 30
+  const percentage = (normalizedScore / 10) * 100;
 
   return (
     <div className="text-center">
@@ -106,13 +118,16 @@ function RiskGauge({ score, level }: { score: number; level: string }) {
             strokeLinecap="round"
           />
         </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`font-display text-4xl ${colors.text}`}>{score}</span>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className={`font-display text-4xl ${colors.text}`}>{normalizedScore}</span>
+          <span className="text-xs text-slate-500">/ 10</span>
         </div>
       </div>
       <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border ${
-        level === 'low' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
-        level === 'moderate' ? 'bg-amber-50 text-amber-700 border-amber-200' :
+        normalizedScore <= 2 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+        normalizedScore <= 4 ? 'bg-green-50 text-green-700 border-green-200' :
+        normalizedScore <= 6 ? 'bg-amber-50 text-amber-700 border-amber-200' :
+        normalizedScore <= 8 ? 'bg-orange-50 text-orange-700 border-orange-200' :
         'bg-red-50 text-red-700 border-red-200'
       }`}>
         <span className={`w-2 h-2 rounded-full ${colors.bg}`} />
@@ -522,13 +537,17 @@ export default function ScanPage() {
                   <div className="p-4 rounded-xl bg-slate-50">
                     <div className="text-sm text-slate-500 mb-1">Laws Checked</div>
                     <div className="font-display text-3xl text-slate-900">
-                      {report?.executive_summary?.applicable_laws || scan.applicable_laws?.length || 0}
+                      {report?.applicable_laws?.length || 
+                       (Array.isArray(scan.applicable_laws) ? scan.applicable_laws.length : 0) || 
+                       (report?.executive_summary?.applicable_laws || 0)}
                     </div>
                   </div>
                   <div className="p-4 rounded-xl bg-slate-50">
                     <div className="text-sm text-slate-500 mb-1">Pages Scanned</div>
                     <div className="font-display text-3xl text-slate-900">
-                      {scan.pages_scanned || 1}
+                      {scan.pages_scanned || 
+                       (report?.executive_summary?.pages_scanned) ||
+                       1}
                     </div>
                   </div>
                 </div>

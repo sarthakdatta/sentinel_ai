@@ -80,6 +80,12 @@ The workflow will:
 - Ensure the deploy token was created for that app:  
   `fly tokens create deploy -a sentinel-api ...`.
 
+### "sentinel-api-db" / "Your app hasn't been deployed yet"
+
+- **sentinel-api-db** is a Postgres app. That message means it was created but never set up.
+- Fix it: run `./scripts/setup-fly-postgres.sh` from the project root (see [FLY_POSTGRES_SETUP.md](./FLY_POSTGRES_SETUP.md)).
+- That script destroys the broken app, creates a real Fly Postgres cluster, attaches it to **sentinel-api**, and sets `DATABASE_URL`.
+
 ### Other errors
 
 - Check the **Actions** run logs for the failing step.
