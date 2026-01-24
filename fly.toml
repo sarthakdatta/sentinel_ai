@@ -7,14 +7,18 @@ app = 'sentinel-api'
 primary_region = 'iad'
 
 [build]
+  dockerfile = "Dockerfile"
 
 [env]
   NODE_ENV = 'production'
   PORT = '8080'
 
-[[mounts]]
-  source = 'sentinel_data'
-  destination = '/data'
+# Volume mount removed: app uses server/data/ (bundled). Add back when needed:
+#   fly volumes create sentinel_data -r iad
+#   Then uncomment [[mounts]] below.
+# [[mounts]]
+#   source = 'sentinel_data'
+#   destination = '/data'
 
 [http_service]
   internal_port = 8080
