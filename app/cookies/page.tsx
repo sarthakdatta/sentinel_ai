@@ -187,7 +187,7 @@ export default function CookiePolicyPage() {
             If you have questions about our use of cookies, please contact us at:
           </p>
           <ul>
-            <li>Email: privacy@sentinel.ai</li>
+            <li>Email: sentinelservice00@gmail.com</li>
             <li>Address: 123 Legal Street, Suite 100, Wilmington, DE 19801</li>
           </ul>
 

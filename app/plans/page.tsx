@@ -81,7 +81,7 @@ function PlansContent() {
 
   const handleSubscribe = async (planId: string) => {
     if (planId === 'enterprise') {
-      alert('Please contact us for Enterprise pricing: support@sentinel.ai');
+      alert('Please contact us for Enterprise pricing: sentinelservice00@gmail.com');
       return;
     }
 
@@ -490,7 +490,7 @@ function PlansContent() {
             Need custom limits or white-label reports?
           </p>
           <a
-            href="mailto:support@sentinel.ai"
+            href="mailto:sentinelservice00@gmail.com"
             className="link text-lg"
           >
             Contact us for Enterprise pricing →

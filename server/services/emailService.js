@@ -2,6 +2,12 @@ const nodemailer = require('nodemailer');
 const pdfGenerator = require('./pdfGenerator');
 const pool = require('../db/connection');
 
+// Centralized default "from" address used across all outbound emails
+const DEFAULT_FROM =
+  process.env.EMAIL_FROM ||
+  process.env.SMTP_USER ||
+  'sentinelservice00@gmail.com';
+
 class EmailService {
   constructor() {
     // Initialize email transporter
@@ -79,7 +85,7 @@ class EmailService {
 
       // Prepare email
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: recipientEmail,
         subject: `Sentinel.ai Legal Risk Report - ${scan.domain}`,
         html: `
@@ -163,7 +169,7 @@ class EmailService {
       const user = userResult.rows[0];
 
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: user.email,
         subject: `Sentinel.ai Alert: ${alert.title}`,
         html: `
@@ -219,7 +225,7 @@ class EmailService {
       const resetUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
       
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: email,
         subject: 'Reset Your Sentinel.ai Password',
         html: `
@@ -271,7 +277,7 @@ class EmailService {
       const dashboardUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard`;
       
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: email,
         subject: 'Welcome to Sentinel.ai - Get Started with Your First Scan',
         html: `
@@ -335,7 +341,7 @@ class EmailService {
       const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
       
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: email,
         subject: 'Verify Your Sentinel.ai Email Address',
         html: `
@@ -424,7 +430,7 @@ class EmailService {
       }
 
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: email,
         subject: 'Welcome to Sentinel.ai — Your Account is Ready',
         html: `
@@ -638,7 +644,7 @@ class EmailService {
       `;
 
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
+        from: DEFAULT_FROM,
         to: email,
         subject: subjects[emailType] || subjects.scan_quota_2_remaining,
         html: `

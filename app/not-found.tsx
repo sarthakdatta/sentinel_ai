@@ -77,8 +77,8 @@ export default function NotFound() {
         {/* Help Text */}
         <p className="mt-12 text-sm text-slate-500">
           Need help? Contact us at{' '}
-          <a href="mailto:support@sentinel.ai" className="text-sage-400 hover:text-sage-300">
-            support@sentinel.ai
+          <a href="mailto:sentinelservice00@gmail.com" className="text-sage-400 hover:text-sage-300">
+            sentinelservice00@gmail.com
           </a>
         </p>
       </div>

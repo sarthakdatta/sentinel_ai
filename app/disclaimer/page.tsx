@@ -268,7 +268,7 @@ export default function DisclaimerPage() {
             If you have questions about this Disclaimer, please contact us:
           </p>
           <ul>
-            <li><strong>Email:</strong> <a href="mailto:legal@sentinel.ai" className="text-sage-600 hover:text-sage-700">legal@sentinel.ai</a></li>
+            <li><strong>Email:</strong> <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a></li>
             <li><strong>Address:</strong> Sentinel.ai, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
           </ul>
 

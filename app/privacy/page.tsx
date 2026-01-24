@@ -264,7 +264,7 @@ export default function PrivacyPolicyPage() {
 
           <h3>7.4 How to Exercise Your Rights</h3>
           <p>
-            To exercise any of these rights, please contact us at <a href="mailto:privacy@sentinel.ai" className="text-sage-600 hover:text-sage-700">privacy@sentinel.ai</a>. 
+            To exercise any of these rights, please contact us at <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a>. 
             We will respond to your request within 30 days (or as required by applicable law). We may need to verify 
             your identity before processing your request.
           </p>
@@ -305,7 +305,7 @@ export default function PrivacyPolicyPage() {
             Our Service is a B2B platform intended for use by businesses and professionals. It is not directed at 
             individuals under the age of 18, and we do not knowingly collect personal information from children. 
             If you believe we have inadvertently collected information from a child under 18, please contact us 
-            immediately at <a href="mailto:privacy@sentinel.ai" className="text-sage-600 hover:text-sage-700">privacy@sentinel.ai</a>, 
+            immediately at <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a>, 
             and we will take steps to delete such information.
           </p>
 
@@ -336,7 +336,7 @@ export default function PrivacyPolicyPage() {
             please contact us:
           </p>
           <ul>
-            <li><strong>Email:</strong> <a href="mailto:privacy@sentinel.ai" className="text-sage-600 hover:text-sage-700">privacy@sentinel.ai</a></li>
+            <li><strong>Email:</strong> <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a></li>
             <li><strong>Address:</strong> Sentinel.ai, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
           </ul>
           <p>

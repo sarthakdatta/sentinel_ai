@@ -618,7 +618,7 @@ function PricingSection() {
               <p className="font-medium text-slate-900">Need Enterprise?</p>
               <p className="text-sm text-slate-500">Unlimited pages, custom frequency, API access</p>
             </div>
-            <a href="mailto:support@sentinel.ai" className="ml-4 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
+            <a href="mailto:sentinelservice00@gmail.com" className="ml-4 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 transition-colors">
               Contact Us
             </a>
           </div>
@@ -784,7 +784,7 @@ function Footer() {
           <div>
             <h4 className="font-medium text-white mb-4">Contact</h4>
             <ul className="space-y-2 text-sm">
-              <li><a href="mailto:support@sentinel.ai" className="hover:text-white transition-colors">support@sentinel.ai</a></li>
+              <li><a href="mailto:sentinelservice00@gmail.com" className="hover:text-white transition-colors">sentinelservice00@gmail.com</a></li>
               <li><a href="#" className="hover:text-white transition-colors">Twitter</a></li>
               <li><a href="#" className="hover:text-white transition-colors">LinkedIn</a></li>
             </ul>
