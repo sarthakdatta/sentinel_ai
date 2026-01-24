@@ -114,9 +114,9 @@ SENTRY_DSN=                   # Sentry DSN for error tracking
 
 ## Production Deployment
 
-### Fly.io Secrets
+### Fly.io
 
-Set secrets using the Fly CLI:
+**App secrets** (set via Fly CLI or dashboard):
 
 ```bash
 fly secrets set DATABASE_URL="postgresql://..."
@@ -128,6 +128,8 @@ fly secrets set REDIS_HOST="..."
 fly secrets set SMTP_USER="..."
 fly secrets set SMTP_PASS="..."
 ```
+
+**GitHub Actions deploy token:** See [FLY_DEPLOY_SETUP.md](./FLY_DEPLOY_SETUP.md). Use a **deploy token** (`fly tokens create deploy -a sentinel-api -x 999999h`) as `FLY_API_TOKEN` in GitHub Secrets — not a personal auth token.
 
 ### Vercel Environment Variables
 

@@ -1,4 +1,5 @@
 # See https://fly.io/docs/app-guides/continuous-deployment-with-github-actions/
+# Token setup: See FLY_DEPLOY_SETUP.md in this repo.
 
 name: Fly Deploy
 on:
@@ -17,9 +18,17 @@ jobs:
 
       - uses: superfly/flyctl-actions/setup-flyctl@master
 
-      - name: Deploy to Fly
-        run: flyctl deploy --remote-only --verbose
+      - name: Verify Fly token and app access
+        run: |
+          if [ -z "${{ secrets.FLY_API_TOKEN }}" ]; then
+            echo "::error::FLY_API_TOKEN is not set. See FLY_DEPLOY_SETUP.md for how to create and add it."
+            exit 1
+          fi
+          flyctl status -a sentinel-api
         env:
-          # Use a Personal Auth Token from https://fly.io/user/personal_access_tokens (not Deploy Token).
-          # Ensure no trailing newlines when pasting into GitHub Secrets.
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Deploy to Fly
+        run: flyctl deploy --remote-only --verbose -a sentinel-api
+        env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
