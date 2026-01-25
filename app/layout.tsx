@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DM_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
+import { CookieConsentBanner } from './components/CookieConsentBanner'
 
 // Display font - elegant, authoritative headers
 const instrumentSerif = Instrument_Serif({
@@ -43,7 +44,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${instrumentSerif.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="font-body antialiased">{children}</body>
+      <body className="font-body antialiased">
+        {children}
+        <CookieConsentBanner />
+      </body>
     </html>
   )
 }

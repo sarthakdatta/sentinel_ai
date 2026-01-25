@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { api } from '@/lib/api';
 
 // Icons
@@ -90,8 +91,8 @@ interface OnboardingData {
   companySize: string;
   complianceGoals: string[];
   websiteUrl: string;
-  alertEmail: string;
-  alertFrequency: string;
+  agreedToTerms: boolean;
+  agreedToPrivacy: boolean;
 }
 
 const INDUSTRIES = [
@@ -217,9 +218,13 @@ export default function OnboardingPage() {
     companySize: '',
     complianceGoals: [],
     websiteUrl: '',
-    alertEmail: '',
-    alertFrequency: 'weekly',
+    agreedToTerms: false,
+    agreedToPrivacy: false,
   });
+  const [scanTimedOut, setScanTimedOut] = useState(false);
+  const [showFinishOnboardingModal, setShowFinishOnboardingModal] = useState(false);
+  const [isOldScan, setIsOldScan] = useState(false);
+  const [planAnnual, setPlanAnnual] = useState(true);
 
   useEffect(() => {
     loadUser();
@@ -241,7 +246,6 @@ export default function OnboardingPage() {
       setUser(userData);
       setData(prev => ({
         ...prev,
-        alertEmail: userData.email || '',
         companyName: (userData as any).company || '',
       }));
     } catch (error) {
@@ -262,6 +266,15 @@ export default function OnboardingPage() {
     }));
   };
 
+  function getDomain(url: string): string {
+    try {
+      const u = url.startsWith('http') ? url : `https://${url}`;
+      return new URL(u).hostname;
+    } catch {
+      return '';
+    }
+  }
+
   const handleScan = async () => {
     if (!data.websiteUrl) {
       setError('Please enter a website URL');
@@ -274,6 +287,8 @@ export default function OnboardingPage() {
     setScanId(null);
     setScanResult(null);
     setScanReport(null);
+    setScanTimedOut(false);
+    setIsOldScan(false);
 
     try {
       // Create the scan
@@ -360,7 +375,7 @@ export default function OnboardingPage() {
       // Also poll immediately after a short delay
       setTimeout(pollScan, 1000);
       
-      // Safety timeout - if scan takes too long, try final fetch and show results
+      // Safety timeout - if scan takes too long, skip report step and show dashboard link
       pollTimeoutRef.current = setTimeout(async () => {
         if (isCompleted) return; // Already handled
         
@@ -382,19 +397,55 @@ export default function OnboardingPage() {
             setCurrentStep(4);
             setLoading(false);
           } else {
-            // Scan still not complete after timeout - redirect to dashboard
-            setError('Scan is taking longer than expected. You can view results on your dashboard.');
+            // Scan still not complete - skip report step, show message with dashboard link
+            setScanTimedOut(true);
+            setError('Scan is taking longer than expected. You can view results on your dashboard when ready.');
             setLoading(false);
           }
         } catch (e) {
-          setError('Scan is taking longer than expected. You can view results on your dashboard.');
+          setScanTimedOut(true);
+          setError('Scan is taking longer than expected. You can view results on your dashboard when ready.');
           setLoading(false);
         }
         pollTimeoutRef.current = null;
       }, 180000); // 3 minute timeout
       
     } catch (err: any) {
-      setError(err.message || 'Failed to scan website');
+      const msg = err.message || 'Failed to scan website';
+      // Free scan already used for this website - fetch and show old scan results
+      if (msg.includes('Free scan already used') || msg.includes('free_scan_used')) {
+        setLoading(true);
+        setError(null);
+        try {
+          const domain = getDomain(data.websiteUrl);
+          const { websites } = await api.getWebsites();
+          const site = websites.find((w: { domain: string }) => w.domain === domain);
+          if (site) {
+            const { scans } = await api.getWebsite(site.id);
+            const completed = (scans || []).filter((s: { status: string }) => s.status === 'completed');
+            const latest = completed.sort(
+              (a: { completed_at?: string; created_at?: string }, b: { completed_at?: string; created_at?: string }) =>
+                new Date(b.completed_at || b.created_at || 0).getTime() - new Date(a.completed_at || a.created_at || 0).getTime()
+            )[0];
+            if (latest) {
+              const reportRes = await api.getReport(latest.id);
+              setScanResult({ scan: latest });
+              setScanReport(reportRes.report);
+              setIsOldScan(true);
+              setCurrentStep(4);
+            } else {
+              setError('No previous scan results found for this website.');
+            }
+          } else {
+            setError('No previous scan results found for this website.');
+          }
+        } catch (e) {
+          setError(msg);
+        }
+        setLoading(false);
+        return;
+      }
+      setError(msg);
       setLoading(false);
     }
   };
@@ -417,7 +468,13 @@ export default function OnboardingPage() {
   const nextStep = async () => {
     await saveOnboardingProgress();
     
-    if (currentStep < 6) {
+    // When on scan step with timeout, skip report (step 4) and go to plan (step 5)
+    if (currentStep === 3 && scanTimedOut) {
+      setCurrentStep(5);
+      return;
+    }
+    
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     } else {
       // Complete onboarding - redirect to plans
@@ -427,6 +484,11 @@ export default function OnboardingPage() {
 
   const prevStep = () => {
     if (currentStep > 1) {
+      // When on plan (5) and we skipped report due to timeout, back goes to scan (3)
+      if (currentStep === 5 && scanTimedOut) {
+        setCurrentStep(3);
+        return;
+      }
       setCurrentStep(currentStep - 1);
     }
   };
@@ -483,8 +545,7 @@ export default function OnboardingPage() {
     <BuildingIcon key="2" />,
     <ScanIcon key="3" />,
     <ChartIcon key="4" />,
-    <AlertIcon key="5" />,
-    <CreditCardIcon key="6" />,
+    <CreditCardIcon key="5" />,
   ];
 
   const stepTitles = [
@@ -492,7 +553,6 @@ export default function OnboardingPage() {
     'About Your Business',
     'Scan Your Website',
     'Your Compliance Report',
-    'Set Up Alerts',
     'Choose Your Plan',
   ];
 
@@ -515,26 +575,33 @@ export default function OnboardingPage() {
       {/* Skip Button */}
       <button
         onClick={handleSkip}
-        className="absolute top-6 right-6 text-slate-400 hover:text-white text-sm transition-colors"
+        disabled={!data.agreedToTerms || !data.agreedToPrivacy}
+        className="absolute top-6 right-6 text-slate-400 hover:text-white text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-slate-400"
       >
         Skip for now
       </button>
 
-      <div className="relative z-10 w-full max-w-2xl">
+      <div className={`relative z-10 w-full ${currentStep === 5 ? 'max-w-5xl' : 'max-w-2xl'}`}>
         {/* Progress Steps */}
         <div className="flex items-center justify-center gap-2 mb-12">
-          {[1, 2, 3, 4, 5, 6].map((step) => (
-            <div
-              key={step}
-              className={`w-3 h-3 rounded-full transition-all ${
-                step === currentStep
-                  ? 'w-8 bg-sage-500'
-                  : step < currentStep
-                  ? 'bg-sage-500'
-                  : 'bg-slate-600'
-              }`}
-            />
-          ))}
+          {[1, 2, 3, 4, 5].map((step) => {
+            const isSkipped = step === 4 && scanTimedOut && currentStep === 5;
+            return (
+              <div
+                key={step}
+                className={`w-3 h-3 rounded-full transition-all ${
+                  step === currentStep
+                    ? 'w-8 bg-sage-500'
+                    : step < currentStep && !(step === 4 && scanTimedOut)
+                    ? 'bg-sage-500'
+                    : isSkipped
+                    ? 'bg-slate-500 opacity-50'
+                    : 'bg-slate-600'
+                }`}
+                title={isSkipped ? 'Skipped' : undefined}
+              />
+            );
+          })}
         </div>
 
         {/* Step Content */}
@@ -554,8 +621,40 @@ export default function OnboardingPage() {
             <div className="text-center">
               <p className="text-lg text-slate-300 mb-8 max-w-lg mx-auto">
                 Hi{user?.name ? `, ${user.name}` : ''}! Welcome to Sentinel – your automated compliance monitoring platform. 
-                Let's get you set up in just a few minutes.
+                Let&apos;s get you set up in just a few minutes.
               </p>
+              
+              <div className="flex flex-col gap-4 mb-8 text-left max-w-md mx-auto">
+                <label className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={data.agreedToTerms}
+                    onChange={(e) => updateData('agreedToTerms', e.target.checked)}
+                    className="mt-1 rounded border-white/30 bg-white/10 text-sage-500 focus:ring-sage-500"
+                  />
+                  <span className="text-slate-300 text-sm">
+                    I agree to the{' '}
+                    <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-sage-400 hover:text-sage-300 underline">
+                      Terms of Service
+                    </Link>
+                  </span>
+                </label>
+                <label className="flex items-start gap-3 p-4 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={data.agreedToPrivacy}
+                    onChange={(e) => updateData('agreedToPrivacy', e.target.checked)}
+                    className="mt-1 rounded border-white/30 bg-white/10 text-sage-500 focus:ring-sage-500"
+                  />
+                  <span className="text-slate-300 text-sm">
+                    I agree to the{' '}
+                    <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-sage-400 hover:text-sage-300 underline">
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
+              </div>
+              <p className="text-xs text-slate-500 mb-6">You must agree to both to continue.</p>
               
               <div className="grid md:grid-cols-3 gap-4 mb-8">
                 {[
@@ -678,7 +777,18 @@ export default function OnboardingPage() {
                   </button>
                 </div>
                 {error && (
-                  <p className="mt-3 text-red-400 text-sm">{error}</p>
+                  <div className="mt-3 space-y-2">
+                    <p className="text-amber-300 text-sm">{error}</p>
+                    {scanTimedOut && (
+                      <button
+                        type="button"
+                        onClick={() => setShowFinishOnboardingModal(true)}
+                        className="text-sage-400 hover:text-sage-300 text-sm font-medium underline underline-offset-2"
+                      >
+                        View on dashboard
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -723,6 +833,12 @@ export default function OnboardingPage() {
           {/* Step 4: Limited Trial Scan Results */}
           {currentStep === 4 && (
             <div className="space-y-6">
+              {isOldScan && (
+                <div className="p-4 rounded-xl bg-slate-500/20 border border-slate-400/30 flex items-center gap-3">
+                  <span className="text-slate-300 text-sm font-medium">This is an old scan.</span>
+                  <span className="text-slate-400 text-sm">You&apos;ve already used your free scan for this website. Showing previous results.</span>
+                </div>
+              )}
               {/* Progress Framing */}
               <div className="text-center mb-6">
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/20 border border-amber-500/30 mb-4">
@@ -1004,6 +1120,26 @@ export default function OnboardingPage() {
             </div>
           )}
 
+          {/* Finish onboarding first modal (dashboard link during timeout) */}
+          {showFinishOnboardingModal && (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div className="bg-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl border border-white/10">
+                <div className="text-center">
+                  <h2 className="font-display text-xl text-white mb-2">Finish rest of onboarding first</h2>
+                  <p className="text-slate-400 text-sm mb-6">
+                    Complete the onboarding steps to access your dashboard. Your scan will be available there when it&apos;s ready.
+                  </p>
+                  <button
+                    onClick={() => setShowFinishOnboardingModal(false)}
+                    className="w-full px-6 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Upgrade Modal */}
           {showUpgradeModal && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1056,168 +1192,163 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {/* Step 5: Setup Alerts */}
+          {/* Step 5: Plan Selection - full paywall UI */}
           {currentStep === 5 && (
             <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-6">
-                Get notified when new compliance risks are detected on your website.
-              </p>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Alert Email</label>
-                <input
-                  type="email"
-                  value={data.alertEmail}
-                  onChange={(e) => updateData('alertEmail', e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Alert Frequency</label>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { value: 'instant', label: 'Instant', desc: 'As issues arise' },
-                    { value: 'daily', label: 'Daily', desc: 'Daily digest' },
-                    { value: 'weekly', label: 'Weekly', desc: 'Weekly summary' },
-                  ].map(option => (
-                    <button
-                      key={option.value}
-                      onClick={() => updateData('alertFrequency', option.value)}
-                      className={`p-4 rounded-xl border text-center transition-all ${
-                        data.alertFrequency === option.value
-                          ? 'border-sage-500 bg-sage-500/20'
-                          : 'border-white/20 bg-white/5 hover:bg-white/10'
-                      }`}
-                    >
-                      <div className="font-medium text-white">{option.label}</div>
-                      <div className="text-xs text-slate-400">{option.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                <div className="flex items-start gap-3">
-                  <AlertIcon />
-                  <div>
-                    <div className="font-medium text-amber-300">Pro Feature</div>
-                    <div className="text-sm text-amber-200/70">
-                      Automatic scheduled scans and instant alerts are available on Pro and Agency plans.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 6: Plan Selection */}
-          {currentStep === 6 && (
-            <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-2">
+              <p className="text-slate-300 text-center mb-4">
                 Choose the plan that fits your compliance needs.
               </p>
-              
-              {/* Annual savings badge */}
-              <div className="flex justify-center mb-4">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/20 border border-emerald-500/30">
-                  <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span className="text-sm font-medium text-emerald-300">Annual billing saves 17%</span>
+              {error && (
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                  <p className="text-red-400 text-sm">{error}</p>
+                </div>
+              )}
+
+              {/* Billing Toggle */}
+              <div className="flex justify-center">
+                <div className="inline-flex items-center gap-2 p-1.5 rounded-full bg-white/10 border border-white/20">
+                  <button
+                    type="button"
+                    onClick={() => setPlanAnnual(false)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                      !planAnnual ? 'bg-sage-500 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlanAnnual(true)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
+                      planAnnual ? 'bg-sage-500 text-white' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Annual
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${
+                      planAnnual ? 'bg-white/20 text-white' : 'bg-sage-500/20 text-sage-300'
+                    }`}>
+                      Save 17%
+                    </span>
+                  </button>
                 </div>
               </div>
 
-              <div className="grid gap-4">
+              <div className="grid md:grid-cols-3 gap-4 md:gap-6">
                 {[
                   {
                     id: 'basic',
                     name: 'Basic',
-                    annualPrice: '$24',
-                    monthlyPrice: '$29.99',
-                    annualTotal: '$299.90/year',
-                    savings: '$60',
-                    features: ['50 pages', 'ADA scanning', '2 scans/month'],
-                    recommended: false,
+                    price: { monthly: 29.99, annual: 299.90 },
+                    description: 'Entry-level ADA risk protection',
+                    features: [
+                      '2 scans per month',
+                      'Up to 50 pages per scan',
+                      'ADA risk detection',
+                      'Critical pages scanned',
+                      'Risk score dashboard',
+                    ],
+                    cta: 'Get Basic',
+                    highlighted: false,
                   },
                   {
                     id: 'pro',
                     name: 'Pro',
-                    annualPrice: '$66',
-                    monthlyPrice: '$79.99',
-                    annualTotal: '$799.90/year',
-                    savings: '$160',
-                    features: ['200 pages', 'ADA + Privacy', 'Weekly scans', 'Alerts'],
-                    recommended: true,
+                    price: { monthly: 79.99, annual: 799.90 },
+                    description: 'Full compliance monitoring for real businesses',
+                    features: [
+                      '4 scans per month (weekly)',
+                      'Up to 200 pages per scan',
+                      'ADA + Privacy risk detection',
+                      'Jurisdiction law mapping',
+                      'Risk score trends',
+                      'PDF reports & email alerts',
+                    ],
+                    cta: 'Get Pro',
+                    highlighted: true,
                   },
                   {
                     id: 'agency',
                     name: 'Agency',
-                    annualPrice: '$165',
-                    monthlyPrice: '$199',
-                    annualTotal: '$1,990/year',
-                    savings: '$398',
-                    features: ['10 websites', '500 pages', 'Team access'],
-                    recommended: false,
+                    price: { monthly: 199, annual: 1990 },
+                    description: 'Compliance infrastructure for multiple clients',
+                    features: [
+                      '10 scans per month',
+                      'Up to 500 pages per site',
+                      'Up to 10 websites',
+                      'ADA + Privacy scans',
+                      'Client-ready reports',
+                      'Team access & alerts',
+                    ],
+                    cta: 'Get Agency',
+                    highlighted: false,
                   },
-                ].map(plan => (
-                  <button
-                    key={plan.name}
-                    onClick={async () => {
-                      setLoading(true);
-                      try {
-                        const result = await api.createCheckoutSession(plan.id, 'annual');
-                        window.location.href = result.url;
-                      } catch (error: any) {
-                        setError(error.message || 'Failed to create checkout session');
-                        setLoading(false);
-                      }
-                    }}
-                    disabled={loading}
-                    className={`p-5 rounded-xl border text-left transition-all relative ${
-                      plan.recommended
-                        ? 'border-sage-500 bg-sage-500/10 ring-1 ring-sage-500/50'
-                        : 'border-white/20 bg-white/5 hover:bg-white/10'
-                    } disabled:opacity-50`}
+                ].map((plan) => (
+                  <div
+                    key={plan.id}
+                    className={`relative rounded-2xl p-6 md:p-6 flex flex-col ${
+                      plan.highlighted
+                        ? 'bg-sage-500/10 border-2 border-sage-500/50 ring-2 ring-sage-500/30'
+                        : 'bg-white/5 border border-white/10'
+                    }`}
                   >
-                    {plan.recommended && (
-                      <span className="absolute -top-2.5 right-4 px-3 py-1 text-xs font-medium bg-sage-500 text-white rounded-full">
-                        Most Popular
-                      </span>
+                    {plan.highlighted && (
+                      <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                        <span className="px-3 py-1 bg-sage-500 text-white text-xs font-medium rounded-full">
+                          Most Popular
+                        </span>
+                      </div>
                     )}
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="font-semibold text-white text-lg">{plan.name}</span>
-                          <span className="px-2 py-0.5 text-xs font-medium bg-emerald-500/20 text-emerald-300 rounded-full">
-                            Save {plan.savings}
-                          </span>
+                    <h3 className="font-display text-xl text-white mb-1">{plan.name}</h3>
+                    <p className="text-sm text-slate-400 mb-4">{plan.description}</p>
+                    <div className="mb-4">
+                      <span className="text-3xl font-display text-white">
+                        ${planAnnual ? Math.floor(plan.price.annual / 12) : plan.price.monthly}
+                      </span>
+                      <span className="text-slate-400 text-sm">/month</span>
+                      {planAnnual && plan.price.annual > 0 && (
+                        <div className="text-xs text-slate-500 mt-0.5">
+                          Billed annually (${plan.price.annual.toFixed(2)}/year)
                         </div>
-                        <div className="text-sm text-slate-400">
-                          {plan.features.join(' • ')}
-                        </div>
-                      </div>
-                      <div className="text-right ml-4">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-2xl font-bold text-white">{plan.annualPrice}</span>
-                          <span className="text-slate-400 text-sm">/mo</span>
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          <span className="line-through">{plan.monthlyPrice}/mo</span>
-                        </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          Billed {plan.annualTotal}
-                        </div>
-                      </div>
+                      )}
                     </div>
-                  </button>
+                    <ul className="space-y-2 mb-6 flex-1">
+                      {plan.features.map((f, i) => (
+                        <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
+                          <CheckIcon />
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setLoading(true);
+                        setError(null);
+                        try {
+                          const result = await api.createCheckoutSession(plan.id, planAnnual ? 'annual' : 'monthly');
+                          window.location.href = result.url;
+                        } catch (err: any) {
+                          setError(err.message || 'Failed to create checkout session');
+                          setLoading(false);
+                        }
+                      }}
+                      disabled={loading}
+                      className={`w-full py-3 rounded-xl font-medium transition-all disabled:opacity-50 ${
+                        plan.highlighted
+                          ? 'bg-gradient-to-b from-amber-500 to-amber-600 text-white hover:from-amber-400 hover:to-amber-500'
+                          : 'bg-white/10 text-white border border-white/20 hover:bg-white/15'
+                      }`}
+                    >
+                      {plan.cta}
+                    </button>
+                  </div>
                 ))}
               </div>
 
-              {/* Continue with Free option */}
+              {/* Continue with Free */}
               <div className="pt-4 border-t border-white/10">
                 <button
+                  type="button"
                   onClick={() => router.push('/dashboard')}
                   className="w-full p-4 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-left transition-all group"
                 >
@@ -1249,7 +1380,7 @@ export default function OnboardingPage() {
               Back
             </button>
             
-            {currentStep === 6 ? (
+            {currentStep === 5 ? (
               <button
                 onClick={() => router.push('/plans')}
                 className="px-8 py-3 rounded-xl border border-white/30 text-white font-medium hover:bg-white/10 transition-colors flex items-center gap-2"
@@ -1258,8 +1389,8 @@ export default function OnboardingPage() {
               </button>
             ) : (
               <button
-                onClick={currentStep === 3 && !scanResult ? handleScan : nextStep}
-                disabled={loading}
+                onClick={currentStep === 3 && !scanResult && !scanTimedOut ? handleScan : nextStep}
+                disabled={loading || (currentStep === 1 && (!data.agreedToTerms || !data.agreedToPrivacy))}
                 className="px-8 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
@@ -1267,7 +1398,7 @@ export default function OnboardingPage() {
                     <LoadingSpinner />
                     Scanning...
                   </>
-                ) : currentStep === 3 && !scanResult ? (
+                ) : currentStep === 3 && !scanResult && !scanTimedOut ? (
                   <>Scan Now <ArrowRightIcon /></>
                 ) : (
                   <>Continue <ArrowRightIcon /></>

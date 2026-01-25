@@ -88,9 +88,35 @@ function Navigation() {
   );
 }
 
+// Demo Video Modal
+function DemoVideoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="relative bg-white rounded-2xl shadow-xl max-w-sm w-full p-8 text-center">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-sage-100 text-sage-600 flex items-center justify-center">
+          <PlayIcon />
+        </div>
+        <h3 className="font-display text-xl text-slate-900 mb-2">Demo video coming soon</h3>
+        <p className="text-slate-600 text-sm mb-6">
+          We&apos;re working on a walkthrough. Check back later or start a free scan to explore.
+        </p>
+        <button
+          onClick={onClose}
+          className="w-full px-6 py-3 rounded-xl bg-sage-600 text-white font-medium hover:bg-sage-500 transition-colors"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // Hero Section
 function HeroSection() {
   const [url, setUrl] = useState('');
+  const [showDemoModal, setShowDemoModal] = useState(false);
 
   return (
     <section className="relative min-h-screen flex items-center gradient-hero overflow-hidden">
@@ -129,10 +155,15 @@ function HeroSection() {
               Start Your Free Scan
               <ArrowRightIcon />
             </Link>
-            <button className="btn-outline btn-lg group w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={() => setShowDemoModal(true)}
+              className="btn-outline btn-lg group w-full sm:w-auto"
+            >
               <PlayIcon />
               Watch Demo
             </button>
+            <DemoVideoModal isOpen={showDemoModal} onClose={() => setShowDemoModal(false)} />
           </div>
           
           {/* Trust Signals */}
