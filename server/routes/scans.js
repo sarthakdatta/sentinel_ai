@@ -503,11 +503,11 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
 
     // Check if this is a trial scan and send email
     const trialScanCheck = await pool.query(
-      'SELECT s.is_trial_scan, s.user_id, u.email, sub.plan 
+      `SELECT s.is_trial_scan, s.user_id, u.email, sub.plan 
        FROM scans s
        JOIN users u ON s.user_id = u.id
        LEFT JOIN subscriptions sub ON u.id = sub.user_id
-       WHERE s.id = $1',
+       WHERE s.id = $1`,
       [scanId]
     );
     
