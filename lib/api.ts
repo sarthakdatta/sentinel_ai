@@ -252,7 +252,11 @@ class ApiClient {
         method: errorData.method
       });
       
-      // If it's a 404, provide more helpful error message
+      // Handle specific status codes
+      if (response.status === 429) {
+        throw new Error('Too many requests. Please wait a moment and try again.');
+      }
+      
       if (response.status === 404) {
         const errorMsg = errorData.path 
           ? `Route not found: ${errorData.method} ${errorData.path}. Check that NEXT_PUBLIC_API_URL is set correctly (should be https://sentinel-api.fly.dev without /api suffix).`

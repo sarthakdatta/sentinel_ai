@@ -132,12 +132,12 @@
 
   /* Focus styles */
   *:focus-visible {
-    @apply outline-none ring-2 ring-sage-500 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-indigo-500 ring-offset-2 ring-offset-white;
   }
 
   /* Selection */
   ::selection {
-    @apply bg-sage-200 text-slate-900;
+    @apply bg-indigo-100 text-slate-900;
   }
 }
 
@@ -155,10 +155,10 @@
 
   .btn-primary {
     @apply btn px-6 py-3 rounded-xl;
-    @apply bg-gradient-to-b from-amber-500 to-amber-600 text-white shadow-md;
-    @apply hover:from-amber-400 hover:to-amber-500 hover:shadow-lg hover:-translate-y-0.5;
-    @apply active:from-amber-600 active:to-amber-700 active:translate-y-0;
-    @apply focus-visible:ring-amber-500;
+    @apply bg-gradient-to-b from-indigo-600 to-indigo-700 text-white shadow-md;
+    @apply hover:from-indigo-500 hover:to-indigo-600 hover:shadow-lg hover:-translate-y-0.5;
+    @apply active:from-indigo-700 active:to-indigo-800 active:translate-y-0;
+    @apply focus-visible:ring-indigo-500;
   }
 
   .btn-secondary {
@@ -216,7 +216,7 @@
     @apply bg-white border border-slate-200;
     @apply text-slate-900 placeholder:text-slate-400;
     @apply transition-all duration-200;
-    @apply focus:outline-none focus:border-sage-500 focus:ring-4 focus:ring-sage-500/10;
+    @apply focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10;
   }
 
   .input-error {
@@ -230,8 +230,8 @@
 
   /* Links */
   .link {
-    @apply text-sage-600 font-medium transition-colors duration-200;
-    @apply hover:text-sage-700 underline-offset-4 hover:underline;
+    @apply text-indigo-600 font-medium transition-colors duration-200;
+    @apply hover:text-indigo-700 underline-offset-4 hover:underline;
   }
 
   /* Badges */
@@ -266,7 +266,7 @@
   }
 
   .nav-link-active {
-    @apply nav-link text-sage-600;
+    @apply nav-link text-indigo-600;
   }
 
   /* Section containers */
@@ -302,13 +302,13 @@
   /* Gradient backgrounds */
   .gradient-hero {
     background: 
-      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(77, 154, 121, 0.15), transparent),
-      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(245, 158, 11, 0.08), transparent),
-      linear-gradient(to bottom, #f8fafc, #f1f5f9);
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(79, 70, 229, 0.08), transparent),
+      radial-gradient(ellipse 60% 40% at 80% 50%, rgba(99, 102, 241, 0.06), transparent),
+      linear-gradient(to bottom, #ffffff, #f8fafc);
   }
 
   .gradient-subtle {
-    background: linear-gradient(135deg, rgba(77, 154, 121, 0.03) 0%, rgba(245, 158, 11, 0.03) 100%);
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.03) 0%, rgba(99, 102, 241, 0.03) 100%);
   }
 
   .gradient-text {
@@ -429,12 +429,12 @@
   }
 
   /* Glow effects */
-  .glow-sage {
-    box-shadow: 0 0 40px rgba(77, 154, 121, 0.15);
+  .glow-indigo {
+    box-shadow: 0 0 40px rgba(79, 70, 229, 0.15);
   }
 
-  .glow-amber {
-    box-shadow: 0 0 40px rgba(245, 158, 11, 0.15);
+  .glow-blue {
+    box-shadow: 0 0 40px rgba(59, 130, 246, 0.15);
   }
 
   /* Clip paths */
@@ -452,7 +452,7 @@
   }
 
   .prose-sentinel a {
-    @apply text-sage-600 hover:text-sage-700 underline-offset-4;
+    @apply text-indigo-600 hover:text-indigo-700 underline-offset-4;
   }
 
   .prose-sentinel strong {
@@ -487,4 +487,54 @@
   .card {
     @apply border border-gray-300 shadow-none;
   }
+}
+
+/* ===================================
+   ANIMATIONS
+   =================================== */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.6s ease-out;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s ease-out;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
 }

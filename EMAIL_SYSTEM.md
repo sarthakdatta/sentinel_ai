@@ -28,7 +28,26 @@ This is **not** a marketing drip campaign—it's a product notification system t
 - If prior scan exists: Link to their latest report
 - If no prior scan: CTA to run first scan
 
-### 2. Scan Quota Urgency Emails (Paid Users Only)
+### 2. Detailed Scan Report (Paid Plans Only)
+
+**Trigger:** Scan completes for users on Basic, Pro, or Agency plans
+
+**Behavior:**
+- Sent automatically when scan finishes
+- Only for paid subscribers (not free or trial scans)
+- Includes full PDF report as attachment
+
+**Content:**
+- Executive summary with risk score
+- All pages scanned during the assessment
+- Privacy risk indicators with specific page locations
+- Accessibility risk indicators with specific page locations
+- Detailed findings organized by applicable laws
+- Remediation checklist prioritized by severity
+- Link to view report online
+- Professional branding from sentinel-agency.com
+
+### 3. Scan Quota Urgency Emails (Paid Users Only)
 
 These are **event-based, not generic drips**. They're triggered based on actual usage patterns.
 
@@ -118,7 +137,9 @@ user_email_preferences
    - Triggers `triggerWelcomeEmail()` on signup
    - Works for both password and OAuth registration
 
-2. **Scan Completion** (`server/workers/scanWorker.js`)
+2. **Scan Completion** (`server/routes/scans.js`)
+   - **Paid users (Basic/Pro/Agency)**: Automatically sends full report email with PDF
+   - **Trial scans**: Sends teaser email with upgrade CTA
    - Triggers `evaluateQuotaEmails()` after each scan
    - Catches "2 remaining" and "1 remaining" states immediately
 

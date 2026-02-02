@@ -503,25 +503,41 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
 
     // Check if this is a trial scan and send email
     const trialScanCheck = await pool.query(
-      'SELECT is_trial_scan, user_id FROM scans WHERE id = $1',
+      'SELECT s.is_trial_scan, s.user_id, u.email, sub.plan 
+       FROM scans s
+       JOIN users u ON s.user_id = u.id
+       LEFT JOIN subscriptions sub ON u.id = sub.user_id
+       WHERE s.id = $1',
       [scanId]
     );
     
-    if (trialScanCheck.rows.length > 0 && trialScanCheck.rows[0].is_trial_scan) {
+    if (trialScanCheck.rows.length > 0) {
       const userId = trialScanCheck.rows[0].user_id;
-      // Update user state
-      await pool.query(
-        `UPDATE users 
-         SET trial_scan_state = 'trial_scan_viewed',
-             updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1`,
-        [userId]
-      );
+      const userEmail = trialScanCheck.rows[0].email;
+      const userPlan = trialScanCheck.rows[0].plan || 'free';
+      const isTrialScan = trialScanCheck.rows[0].is_trial_scan;
       
-      // Send trial scan email (don't block on this)
-      emailService.sendTrialScanEmail(scanId, userId).catch(error => {
-        console.error('Failed to send trial scan email:', error);
-      });
+      if (isTrialScan) {
+        // Update user state for trial scan
+        await pool.query(
+          `UPDATE users 
+           SET trial_scan_state = 'trial_scan_viewed',
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1`,
+          [userId]
+        );
+        
+        // Send trial scan email (don't block on this)
+        emailService.sendTrialScanEmail(scanId, userId).catch(error => {
+          console.error('Failed to send trial scan email:', error);
+        });
+      } else if (['basic', 'pro', 'agency'].includes(userPlan)) {
+        // For paid plans, automatically send the full report with PDF
+        console.log(`📧 Sending scan report to ${userEmail} (plan: ${userPlan})`);
+        emailService.sendReportEmail(scanId, userId, userEmail).catch(error => {
+          console.error('Failed to send scan report email:', error);
+        });
+      }
     }
 
     console.log(`✅ Scan ${scanId} completed: ${findings.length} findings, risk score: ${riskScore}, changed: ${hashComparison.changed}`);

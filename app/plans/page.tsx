@@ -158,18 +158,18 @@ function PlansContent() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Navigation */}
-      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50">
+      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 backdrop-blur-sm bg-white/95">
         <div className="container-wide">
           <div className="flex items-center justify-between h-16">
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white">
                 <ShieldIcon />
               </div>
               <span className="font-display text-xl text-slate-900">Sentinel</span>
             </Link>
             <div className="flex items-center gap-6">
-              <Link href="/dashboard" className="nav-link">Dashboard</Link>
-              <Link href="/dashboard/settings" className="nav-link">Settings</Link>
+              <Link href="/dashboard" className="text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors">Dashboard</Link>
+              <Link href="/dashboard/settings" className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">Settings</Link>
             </div>
           </div>
         </div>
@@ -179,13 +179,13 @@ function PlansContent() {
         {/* Welcome Banner for New Signups */}
         {isNewSignup && (
           <div className="max-w-3xl mx-auto mb-10 animate-fade-in">
-            <div className="bg-gradient-to-r from-sage-50 to-amber-50 border border-sage-200 rounded-2xl p-6 md:p-8 text-center">
-              <div className="inline-flex items-center justify-center w-12 h-12 bg-sage-100 rounded-full mb-4">
-                <span className="text-2xl">🎉</span>
+            <div className="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-2xl p-6 md:p-8 text-center shadow-lg">
+              <div className="inline-flex items-center justify-center w-12 h-12 bg-indigo-100 rounded-full mb-4">
+                <span className="text-2xl">🛡️</span>
               </div>
               <h2 className="font-display text-2xl text-slate-900 mb-2">Welcome to Sentinel!</h2>
               <p className="text-slate-600 max-w-md mx-auto">
-                Your account is ready. Choose a plan to unlock full compliance monitoring, or start with our free tier.
+                Your account is ready. Choose a plan to protect your SaaS from lawsuit risks, or start with a free scan.
               </p>
             </div>
           </div>
@@ -193,11 +193,15 @@ function PlansContent() {
 
         {/* Header */}
         <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 text-red-700 text-sm font-medium mb-4">
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+            Avoid $50k-$500k in lawsuit costs
+          </div>
           <h1 className="font-display text-3xl md:text-4xl lg:text-5xl text-slate-900 mb-4">
-            Choose the right plan for you
+            Choose your lawsuit protection plan
           </h1>
           <p className="text-lg text-slate-600 max-w-2xl mx-auto mb-8">
-            Start free, upgrade when you need more. All plans include our core compliance scanning engine.
+            One avoided lawsuit pays for years of protection. All plans include real-time lawsuit-risk scanning.
           </p>
 
           {/* Billing Toggle */}
@@ -206,7 +210,7 @@ function PlansContent() {
               onClick={() => setBillingInterval('monthly')}
               className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${
                 billingInterval === 'monthly'
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -216,15 +220,15 @@ function PlansContent() {
               onClick={() => setBillingInterval('annual')}
               className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
                 billingInterval === 'annual'
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'bg-indigo-600 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Annual
               <span className={`text-xs px-2 py-0.5 rounded-full ${
                 billingInterval === 'annual'
-                  ? 'bg-sage-500 text-white'
-                  : 'bg-sage-100 text-sage-700'
+                  ? 'bg-green-500 text-white'
+                  : 'bg-green-100 text-green-700'
               }`}>
                 Save 17%
               </span>
@@ -248,14 +252,14 @@ function PlansContent() {
                 key={plan.id}
                 className={`relative rounded-2xl transition-all duration-300 ${
                   isPro
-                    ? 'bg-slate-900 text-white ring-2 ring-sage-500 scale-[1.02] shadow-xl'
+                    ? 'bg-gradient-to-br from-indigo-600 to-blue-600 text-white ring-2 ring-indigo-400 scale-[1.05] shadow-2xl shadow-indigo-500/20'
                     : 'bg-white border border-slate-200 shadow-soft hover:shadow-elevated hover:-translate-y-1'
                 }`}
               >
                 {isPro && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                    <span className="px-4 py-1.5 bg-sage-500 text-white text-sm font-medium rounded-full shadow-lg">
-                      Most Popular
+                    <span className="px-4 py-1.5 bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-900 text-sm font-bold rounded-full shadow-lg">
+                      🔥 MOST POPULAR
                     </span>
                   </div>
                 )}
@@ -280,15 +284,15 @@ function PlansContent() {
                       </span>
                     </div>
                     {billingInterval === 'annual' && plan.price.annual && (
-                      <p className={`text-sm mt-1 ${isPro ? 'text-sage-400' : 'text-sage-600'}`}>
+                      <p className={`text-sm mt-1 ${isPro ? 'text-indigo-200' : 'text-indigo-600'}`}>
                         Billed ${plan.price.annual.toFixed(2)}/year
                         {savings && savings > 0 && (
-                          <span className="ml-1">· Save ${savings.toFixed(2)}</span>
+                          <span className="ml-1 font-semibold">· Save ${savings.toFixed(2)}</span>
                         )}
                       </p>
                     )}
                     {billingInterval === 'monthly' && (
-                      <p className={`text-sm mt-1 ${isPro ? 'text-slate-500' : 'text-slate-400'}`}>
+                      <p className={`text-sm mt-1 ${isPro ? 'text-indigo-200' : 'text-slate-500'}`}>
                         Billed monthly
                       </p>
                     )}
@@ -297,81 +301,81 @@ function PlansContent() {
                   <ul className="space-y-3 mb-8">
                     {/* Scans per month - always shown */}
                     <li className="flex items-center gap-3">
-                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                      <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                        {plan.features.scansPerMonth === -1 ? 'Unlimited' : plan.features.scansPerMonth} scans/month
+                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
+                      <span className={`text-sm ${isPro ? 'text-white font-medium' : 'text-slate-700'}`}>
+                        {plan.features.scansPerMonth === -1 ? 'Unlimited' : plan.features.scansPerMonth} lawsuit scans/month
                       </span>
                     </li>
                     
                     {/* Pages per scan - always shown */}
                     <li className="flex items-center gap-3">
-                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                      <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                        {plan.features.maxPagesPerScan === -1 ? 'Unlimited' : `Up to ${plan.features.maxPagesPerScan}`} pages
+                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
+                      <span className={`text-sm ${isPro ? 'text-white' : 'text-slate-700'}`}>
+                        {plan.features.maxPagesPerScan === -1 ? 'Unlimited' : `Up to ${plan.features.maxPagesPerScan}`} pages per scan
                       </span>
                     </li>
 
                     {/* ADA/Accessibility - always included for all paid plans */}
                     <li className="flex items-center gap-3">
-                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                      <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
-                        ADA risk detection
+                      <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
+                      <span className={`text-sm ${isPro ? 'text-white' : 'text-slate-700'}`}>
+                        ADA/WCAG violation detection
                       </span>
                     </li>
 
                     {/* Privacy risk detection - check or X */}
                     <li className="flex items-center gap-3">
                       {plan.features.privacyScan ? (
-                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
+                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
                       ) : (
-                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-indigo-300' : 'text-slate-300'}`} />
                       )}
                       <span className={`text-sm ${
                         plan.features.privacyScan 
-                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
-                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                          ? (isPro ? 'text-white' : 'text-slate-700')
+                          : (isPro ? 'text-indigo-200' : 'text-slate-400')
                       }`}>
-                        Privacy risk detection
+                        Privacy leak detection
                       </span>
                     </li>
 
                     {/* Email alerts - check or X */}
                     <li className="flex items-center gap-3">
                       {plan.features.alerts ? (
-                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
+                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
                       ) : (
-                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-indigo-300' : 'text-slate-300'}`} />
                       )}
                       <span className={`text-sm ${
                         plan.features.alerts 
-                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
-                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                          ? (isPro ? 'text-white' : 'text-slate-700')
+                          : (isPro ? 'text-indigo-200' : 'text-slate-400')
                       }`}>
-                        Email alerts
+                        Real-time lawsuit alerts
                       </span>
                     </li>
 
                     {/* PDF exports - check or X */}
                     <li className="flex items-center gap-3">
                       {plan.features.exports ? (
-                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
+                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
                       ) : (
-                        <XIcon className={`w-5 h-5 ${isPro ? 'text-slate-600' : 'text-slate-300'}`} />
+                        <XIcon className={`w-5 h-5 ${isPro ? 'text-indigo-300' : 'text-slate-300'}`} />
                       )}
                       <span className={`text-sm ${
                         plan.features.exports 
-                          ? (isPro ? 'text-slate-300' : 'text-slate-700')
-                          : (isPro ? 'text-slate-500' : 'text-slate-400')
+                          ? (isPro ? 'text-white' : 'text-slate-700')
+                          : (isPro ? 'text-indigo-200' : 'text-slate-400')
                       }`}>
-                        PDF reports
+                        Exportable PDF reports
                       </span>
                     </li>
 
                     {/* Multiple websites - only show if plan has more than 1 */}
                     {plan.features.maxWebsites > 1 && (
                       <li className="flex items-center gap-3">
-                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-sage-400' : 'text-sage-500'}`} />
-                        <span className={`text-sm ${isPro ? 'text-slate-300' : 'text-slate-700'}`}>
+                        <CheckIcon className={`w-5 h-5 ${isPro ? 'text-green-400' : 'text-indigo-500'}`} />
+                        <span className={`text-sm ${isPro ? 'text-white' : 'text-slate-700'}`}>
                           Up to {plan.features.maxWebsites} websites
                         </span>
                       </li>
@@ -389,10 +393,10 @@ function PlansContent() {
                     <button
                       onClick={() => handleSubscribe(plan.id)}
                       disabled={processing === plan.id}
-                      className={`w-full py-3 rounded-xl font-medium transition-all flex items-center justify-center gap-2 ${
+                      className={`w-full py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2 ${
                         isPro
-                          ? 'bg-gradient-to-b from-amber-500 to-amber-600 text-white hover:from-amber-400 hover:to-amber-500 shadow-lg'
-                          : 'bg-slate-900 text-white hover:bg-slate-800'
+                          ? 'bg-white text-indigo-600 hover:bg-slate-50 shadow-xl'
+                          : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg'
                       } disabled:opacity-50`}
                     >
                       {processing === plan.id ? (
@@ -401,7 +405,7 @@ function PlansContent() {
                           Processing...
                         </>
                       ) : (
-                        <>Get {plan.name}</>
+                        <>{isPro ? '🛡️ Activate Protection' : `Start ${plan.name}`}</>
                       )}
                     </button>
                   )}
@@ -414,17 +418,17 @@ function PlansContent() {
         {/* Free Plan CTA for New Signups */}
         {isNewSignup && (
           <div className="max-w-2xl mx-auto mb-16">
-            <div className="card p-8 text-center">
+            <div className="card p-8 text-center border-2 border-slate-200">
               <h3 className="font-display text-xl text-slate-900 mb-3">Not ready to commit?</h3>
               <p className="text-slate-600 mb-6">
-                Start with our free plan—scan your first website and see your compliance risk score.
-                Upgrade anytime to unlock detailed findings and alerts.
+                Start with a free scan—see your lawsuit-risk score and top issues detected.
+                Upgrade anytime to unlock full reports and real-time protection.
               </p>
               <button
                 onClick={() => router.push('/dashboard')}
                 className="btn-outline"
               >
-                Continue with Free Plan
+                Start with Free Scan
               </button>
             </div>
           </div>
@@ -445,7 +449,7 @@ function PlansContent() {
                       <th
                         key={plan.id}
                         className={`px-6 py-4 font-medium text-center ${
-                          plan.id === 'pro' ? 'text-sage-600 bg-sage-50' : 'text-slate-700'
+                          plan.id === 'pro' ? 'text-indigo-700 bg-indigo-50 font-bold' : 'text-slate-700'
                         }`}
                       >
                         {plan.name}
@@ -462,16 +466,16 @@ function PlansContent() {
                         return (
                           <td
                             key={`${plan.id}-${feature.key}`}
-                            className={`px-6 py-4 text-center ${plan.id === 'pro' ? 'bg-sage-50/50' : ''}`}
+                            className={`px-6 py-4 text-center ${plan.id === 'pro' ? 'bg-indigo-50/50' : ''}`}
                           >
                             {typeof value === 'boolean' ? (
                               value ? (
-                                <CheckIcon className="w-5 h-5 text-sage-500 mx-auto" />
+                                <CheckIcon className="w-5 h-5 text-indigo-600 mx-auto" />
                               ) : (
                                 <XIcon className="w-5 h-5 text-slate-300 mx-auto" />
                               )
                             ) : (
-                              <span className="text-sm font-medium text-slate-900">{value}</span>
+                              <span className={`text-sm font-medium ${plan.id === 'pro' ? 'text-indigo-900' : 'text-slate-900'}`}>{value}</span>
                             )}
                           </td>
                         );
@@ -486,15 +490,21 @@ function PlansContent() {
 
         {/* Enterprise CTA */}
         <div className="mt-16 text-center">
-          <p className="text-slate-600 mb-2">
-            Need custom limits or white-label reports?
-          </p>
-          <a
-            href="mailto:sentinelservice00@gmail.com"
-            className="link text-lg"
-          >
-            Contact us for Enterprise pricing →
-          </a>
+          <div className="max-w-3xl mx-auto p-8 rounded-2xl bg-gradient-to-r from-slate-900 to-slate-800 text-white shadow-xl">
+            <h3 className="font-display text-2xl mb-2">Need Enterprise Protection?</h3>
+            <p className="text-slate-300 mb-4">
+              Custom limits, white-label reports, dedicated support, and multi-team management.
+            </p>
+            <a
+              href="mailto:sentinelservice00@gmail.com"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-slate-900 font-semibold rounded-xl hover:bg-slate-100 transition-colors"
+            >
+              Contact us for Enterprise pricing
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </a>
+          </div>
         </div>
       </main>
     </div>

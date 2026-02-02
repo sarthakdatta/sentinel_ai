@@ -74,12 +74,31 @@ app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Rate limiting
-const limiter = rateLimit({
+// Rate limiting - Smart configuration by endpoint type
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
+  max: process.env.NODE_ENV === 'production' ? 10 : 100, // Stricter in production
+  skipSuccessfulRequests: true, // Only count failed login attempts
+  message: { error: 'Too many login attempts. Please wait 15 minutes and try again.' }
 });
-app.use('/api/', limiter);
+
+const scanLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: process.env.NODE_ENV === 'production' ? 20 : 200, // 20 scans/hour in prod, 200 in dev
+  message: { error: 'Scan limit reached. Please wait before creating more scans.' }
+});
+
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: process.env.NODE_ENV === 'production' ? 500 : 5000, // Generous for dashboard, reports
+  message: { error: 'Too many requests. Please wait a moment and try again.' }
+});
+
+// Apply rate limiters to specific endpoints
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/register', loginLimiter);
+app.use('/api/scans', scanLimiter);
+app.use('/api/', generalLimiter); // Fallback for all other API routes
 
 // Health check
 app.get('/health', (req, res) => {

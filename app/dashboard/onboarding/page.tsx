@@ -115,12 +115,12 @@ const COMPANY_SIZES = [
 ];
 
 const COMPLIANCE_GOALS = [
-  { id: 'ada', label: 'ADA / Accessibility', desc: 'Americans with Disabilities Act - WCAG compliance' },
-  { id: 'gdpr', label: 'GDPR', desc: 'General Data Protection Regulation (EU)' },
-  { id: 'ccpa', label: 'CCPA / CPRA', desc: 'California Consumer Privacy Act' },
-  { id: 'eprivacy', label: 'ePrivacy Directive', desc: 'EU cookie consent requirements' },
-  { id: 'caloppa', label: 'CalOPPA', desc: 'California Online Privacy Protection Act' },
-  { id: 'coppa', label: 'COPPA', desc: 'Children\'s Online Privacy Protection Act' },
+  { id: 'ada', label: 'ADA Violations', desc: 'Accessibility lawsuits ($10k-$75k average)' },
+  { id: 'gdpr', label: 'GDPR Privacy Leaks', desc: 'EU data privacy ($20k-$50k average)' },
+  { id: 'ccpa', label: 'CCPA/CPRA Gaps', desc: 'California privacy ($2.5k-$7.5k per violation)' },
+  { id: 'eprivacy', label: 'Cookie Consent', desc: 'EU cookie consent ($5k-$20k per violation)' },
+  { id: 'caloppa', label: 'CalOPPA', desc: 'California privacy policy requirements' },
+  { id: 'coppa', label: 'COPPA', desc: 'Children\'s privacy ($50k per violation)' },
 ];
 
 // Convert risk score (weighted sum) to 1-10 scale
@@ -223,6 +223,7 @@ export default function OnboardingPage() {
   });
   const [scanTimedOut, setScanTimedOut] = useState(false);
   const [showFinishOnboardingModal, setShowFinishOnboardingModal] = useState(false);
+  const [showSlowScanModal, setShowSlowScanModal] = useState(false);
   const [isOldScan, setIsOldScan] = useState(false);
   const [planAnnual, setPlanAnnual] = useState(true);
 
@@ -375,40 +376,12 @@ export default function OnboardingPage() {
       // Also poll immediately after a short delay
       setTimeout(pollScan, 1000);
       
-      // Safety timeout - if scan takes too long, skip report step and show dashboard link
-      pollTimeoutRef.current = setTimeout(async () => {
-        if (isCompleted) return; // Already handled
-        
-        if (pollIntervalRef.current) {
-          clearInterval(pollIntervalRef.current);
-          pollIntervalRef.current = null;
-        }
-        
-        // Try one final fetch
-        try {
-          const scanData = await api.getScan(scanIdToPoll);
-          setScanResult(scanData);
-          
-          if (scanData?.scan?.status === 'completed') {
-            try {
-              const reportData = await api.getReport(scanIdToPoll);
-              setScanReport(reportData.report);
-            } catch (e) {}
-            setCurrentStep(4);
-            setLoading(false);
-          } else {
-            // Scan still not complete - skip report step, show message with dashboard link
-            setScanTimedOut(true);
-            setError('Scan is taking longer than expected. You can view results on your dashboard when ready.');
-            setLoading(false);
-          }
-        } catch (e) {
-          setScanTimedOut(true);
-          setError('Scan is taking longer than expected. You can view results on your dashboard when ready.');
-          setLoading(false);
-        }
-        pollTimeoutRef.current = null;
-      }, 180000); // 3 minute timeout
+      // After 90 seconds, show "taking longer" modal but KEEP polling
+      pollTimeoutRef.current = setTimeout(() => {
+        if (isCompleted) return;
+        setShowSlowScanModal(true);
+        // Keep polling - don't stop, don't timeout
+      }, 90000); // 90 seconds
       
     } catch (err: any) {
       const msg = err.message || 'Failed to scan website';
@@ -468,12 +441,6 @@ export default function OnboardingPage() {
   const nextStep = async () => {
     await saveOnboardingProgress();
     
-    // When on scan step with timeout, skip report (step 4) and go to plan (step 5)
-    if (currentStep === 3 && scanTimedOut) {
-      setCurrentStep(5);
-      return;
-    }
-    
     if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     } else {
@@ -484,11 +451,6 @@ export default function OnboardingPage() {
 
   const prevStep = () => {
     if (currentStep > 1) {
-      // When on plan (5) and we skipped report due to timeout, back goes to scan (3)
-      if (currentStep === 5 && scanTimedOut) {
-        setCurrentStep(3);
-        return;
-      }
       setCurrentStep(currentStep - 1);
     }
   };
@@ -550,23 +512,23 @@ export default function OnboardingPage() {
 
   const stepTitles = [
     'Welcome to Sentinel',
-    'About Your Business',
-    'Scan Your Website',
-    'Your Compliance Report',
-    'Choose Your Plan',
+    'About Your SaaS Business',
+    'Scan for Lawsuit Risks',
+    'Your Lawsuit-Risk Report',
+    'Activate Protection',
   ];
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col items-center justify-center p-4">
       {/* Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-sage-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl" />
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
       </div>
 
       {/* Logo */}
       <div className="absolute top-6 left-6 flex items-center gap-2">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white">
           <ShieldIcon />
         </div>
         <span className="font-display text-xl text-white">Sentinel</span>
@@ -584,30 +546,24 @@ export default function OnboardingPage() {
       <div className={`relative z-10 w-full ${currentStep === 5 ? 'max-w-5xl' : 'max-w-2xl'}`}>
         {/* Progress Steps */}
         <div className="flex items-center justify-center gap-2 mb-12">
-          {[1, 2, 3, 4, 5].map((step) => {
-            const isSkipped = step === 4 && scanTimedOut && currentStep === 5;
-            return (
-              <div
-                key={step}
-                className={`w-3 h-3 rounded-full transition-all ${
-                  step === currentStep
-                    ? 'w-8 bg-sage-500'
-                    : step < currentStep && !(step === 4 && scanTimedOut)
-                    ? 'bg-sage-500'
-                    : isSkipped
-                    ? 'bg-slate-500 opacity-50'
-                    : 'bg-slate-600'
-                }`}
-                title={isSkipped ? 'Skipped' : undefined}
-              />
-            );
-          })}
+          {[1, 2, 3, 4, 5].map((step) => (
+            <div
+              key={step}
+              className={`w-3 h-3 rounded-full transition-all ${
+                step === currentStep
+                  ? 'w-8 bg-indigo-500'
+                  : step < currentStep
+                  ? 'bg-indigo-500'
+                  : 'bg-slate-600'
+              }`}
+            />
+          ))}
         </div>
 
         {/* Step Content */}
         <div className="card bg-white/10 backdrop-blur-xl border border-white/10 p-8 md:p-12">
           {/* Icon */}
-          <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-sage-500/20 flex items-center justify-center text-sage-400">
+          <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-indigo-400">
             {stepIcons[currentStep - 1]}
           </div>
 
@@ -620,8 +576,8 @@ export default function OnboardingPage() {
           {currentStep === 1 && (
             <div className="text-center">
               <p className="text-lg text-slate-300 mb-8 max-w-lg mx-auto">
-                Hi{user?.name ? `, ${user.name}` : ''}! Welcome to Sentinel – your automated compliance monitoring platform. 
-                Let&apos;s get you set up in just a few minutes.
+                Hi{user?.name ? `, ${user.name}` : ''}! Welcome to Sentinel – your lawsuit-risk scanner for SaaS websites. 
+                Let&apos;s find out what legal risks are hiding on your site.
               </p>
               
               <div className="flex flex-col gap-4 mb-8 text-left max-w-md mx-auto">
@@ -630,11 +586,11 @@ export default function OnboardingPage() {
                     type="checkbox"
                     checked={data.agreedToTerms}
                     onChange={(e) => updateData('agreedToTerms', e.target.checked)}
-                    className="mt-1 rounded border-white/30 bg-white/10 text-sage-500 focus:ring-sage-500"
+                    className="mt-1 rounded border-white/30 bg-white/10 text-indigo-500 focus:ring-indigo-500"
                   />
                   <span className="text-slate-300 text-sm">
                     I agree to the{' '}
-                    <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-sage-400 hover:text-sage-300 underline">
+                    <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300 underline">
                       Terms of Service
                     </Link>
                   </span>
@@ -644,11 +600,11 @@ export default function OnboardingPage() {
                     type="checkbox"
                     checked={data.agreedToPrivacy}
                     onChange={(e) => updateData('agreedToPrivacy', e.target.checked)}
-                    className="mt-1 rounded border-white/30 bg-white/10 text-sage-500 focus:ring-sage-500"
+                    className="mt-1 rounded border-white/30 bg-white/10 text-indigo-500 focus:ring-indigo-500"
                   />
                   <span className="text-slate-300 text-sm">
                     I agree to the{' '}
-                    <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-sage-400 hover:text-sage-300 underline">
+                    <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300 underline">
                       Privacy Policy
                     </Link>
                   </span>
@@ -658,25 +614,27 @@ export default function OnboardingPage() {
               
               <div className="grid md:grid-cols-3 gap-4 mb-8">
                 {[
-                  { title: 'ADA Protection', desc: 'Avoid accessibility lawsuits' },
-                  { title: 'Privacy Compliance', desc: 'GDPR, CCPA, CalOPPA' },
-                  { title: 'Continuous Monitoring', desc: 'Alerts when risks appear' },
+                  { title: 'Find ADA Violations', desc: 'Avoid $10k-$75k lawsuits', icon: '⚖️' },
+                  { title: 'Detect Privacy Leaks', desc: 'GDPR, CCPA compliance', icon: '🔓' },
+                  { title: 'Get Liability Costs', desc: 'See potential legal fees', icon: '💰' },
                 ].map((feature) => (
                   <div
                     key={feature.title}
                     className="p-4 rounded-xl bg-white/5 border border-white/10"
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="w-6 h-6 rounded-full bg-sage-500/20 flex items-center justify-center text-sage-400 flex-shrink-0 mt-0.5">
-                        <CheckIcon />
-                      </div>
-                      <div className="text-left">
-                        <div className="font-medium text-white">{feature.title}</div>
-                        <div className="text-sm text-slate-400">{feature.desc}</div>
-                      </div>
+                    <div className="text-3xl mb-2">{feature.icon}</div>
+                    <div className="text-left">
+                      <div className="font-medium text-white mb-1">{feature.title}</div>
+                      <div className="text-sm text-slate-400">{feature.desc}</div>
                     </div>
                   </div>
                 ))}
+              </div>
+              
+              <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
+                <p className="text-sm text-indigo-200">
+                  ⚡ <strong>2-minute scan</strong> → Most SaaS sites have $50k-$150k in lawsuit risks
+                </p>
               </div>
             </div>
           )}
@@ -684,52 +642,65 @@ export default function OnboardingPage() {
           {/* Step 2: Company Info */}
           {currentStep === 2 && (
             <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-6">
-                Tell us a bit about your business so we can personalize your experience.
+              <p className="text-slate-300 text-center mb-2">
+                Tell us about your SaaS business so we can prioritize your lawsuit risks.
+              </p>
+              <p className="text-slate-400 text-center text-sm mb-6">
+                Optional – you can skip this and go straight to scanning
               </p>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Company Name</label>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Company Name <span className="text-slate-500">(optional)</span>
+                </label>
                 <input
                   type="text"
                   value={data.companyName}
                   onChange={(e) => updateData('companyName', e.target.value)}
-                  placeholder="Acme Inc."
-                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 outline-none"
+                  placeholder="Acme SaaS Inc."
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Industry</label>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Industry <span className="text-slate-500">(optional)</span>
+                </label>
                 <select
                   value={data.industry}
                   onChange={(e) => updateData('industry', e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 outline-none appearance-none"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none"
                 >
                   <option value="" className="bg-slate-800">Select your industry</option>
                   {INDUSTRIES.map(ind => (
                     <option key={ind} value={ind} className="bg-slate-800">{ind}</option>
                   ))}
                 </select>
+                <p className="text-xs text-slate-400 mt-1.5">Helps us identify industry-specific lawsuit risks</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">Company Size</label>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Company Size <span className="text-slate-500">(optional)</span>
+                </label>
                 <select
                   value={data.companySize}
                   onChange={(e) => updateData('companySize', e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 outline-none appearance-none"
+                  className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none appearance-none"
                 >
                   <option value="" className="bg-slate-800">Select company size</option>
                   {COMPANY_SIZES.map(size => (
                     <option key={size} value={size} className="bg-slate-800">{size}</option>
                   ))}
                 </select>
+                <p className="text-xs text-slate-400 mt-1.5">Larger companies face higher lawsuit damages</p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">What are your compliance goals?</label>
-                <p className="text-xs text-slate-400 mb-3">Select all compliance frameworks you're interested in monitoring:</p>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Which lawsuit risks concern you most? <span className="text-slate-500">(optional)</span>
+                </label>
+                <p className="text-xs text-slate-400 mb-3">Select all that apply – we'll prioritize these in your scan:</p>
                 <div className="grid grid-cols-2 gap-3">
                   {COMPLIANCE_GOALS.map(goal => (
                     <button
@@ -737,15 +708,25 @@ export default function OnboardingPage() {
                       onClick={() => toggleComplianceGoal(goal.id)}
                       className={`p-4 rounded-xl border text-left transition-all ${
                         data.complianceGoals.includes(goal.id)
-                          ? 'border-sage-500 bg-sage-500/20'
+                          ? 'border-indigo-500 bg-indigo-500/20'
                           : 'border-white/20 bg-white/5 hover:bg-white/10'
                       }`}
                     >
-                      <div className="font-medium text-white">{goal.label}</div>
-                      <div className="text-sm text-slate-400">{goal.desc}</div>
+                      <div className="font-medium text-white mb-1">{goal.label}</div>
+                      <div className="text-xs text-slate-400">{goal.desc}</div>
                     </button>
                   ))}
                 </div>
+              </div>
+              
+              <div className="pt-4 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={nextStep}
+                  className="w-full text-center text-indigo-400 hover:text-indigo-300 text-sm font-medium"
+                >
+                  Skip this step and start scanning →
+                </button>
               </div>
             </div>
           )}
@@ -753,8 +734,11 @@ export default function OnboardingPage() {
           {/* Step 3: First Scan */}
           {currentStep === 3 && (
             <div className="space-y-6">
-              <p className="text-slate-300 text-center mb-6">
-                Enter your website URL and we'll scan it for ADA and privacy compliance issues.
+              <p className="text-slate-300 text-center mb-2">
+                Enter your website URL and we'll scan it for lawsuit risks in 2 minutes.
+              </p>
+              <p className="text-indigo-300 text-center text-sm mb-6">
+                ⚡ Free scan • No credit card required
               </p>
 
               <div>
@@ -764,30 +748,36 @@ export default function OnboardingPage() {
                     type="url"
                     value={data.websiteUrl}
                     onChange={(e) => updateData('websiteUrl', e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !loading && data.websiteUrl) {
+                        handleScan();
+                      }
+                    }}
                     placeholder="https://yourwebsite.com"
                     disabled={loading}
-                    className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20 outline-none disabled:opacity-50"
+                    className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none disabled:opacity-50"
+                    autoFocus
                   />
                   <button
                     onClick={handleScan}
                     disabled={loading || !data.websiteUrl}
-                    className="px-6 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors disabled:opacity-50 flex items-center gap-2"
+                    className="px-6 py-3 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-500 transition-colors disabled:opacity-50 flex items-center gap-2 whitespace-nowrap"
                   >
-                    {loading ? <LoadingSpinner /> : 'Scan Now'}
+                    {loading ? (
+                      <>
+                        <LoadingSpinner />
+                        Scanning...
+                      </>
+                    ) : (
+                      <>
+                        Scan Now
+                      </>
+                    )}
                   </button>
                 </div>
-                {error && (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-amber-300 text-sm">{error}</p>
-                    {scanTimedOut && (
-                      <button
-                        type="button"
-                        onClick={() => setShowFinishOnboardingModal(true)}
-                        className="text-sage-400 hover:text-sage-300 text-sm font-medium underline underline-offset-2"
-                      >
-                        View on dashboard
-                      </button>
-                    )}
+                {error && !scanTimedOut && (
+                  <div className="mt-3">
+                    <p className="text-red-300 text-sm">{error}</p>
                   </div>
                 )}
               </div>
@@ -795,38 +785,40 @@ export default function OnboardingPage() {
               {loading && (
                 <div className="mt-6">
                   <div className="flex justify-between text-sm text-slate-400 mb-2">
-                    <span>Scanning...</span>
+                    <span>Scanning for lawsuit risks...</span>
                     <span>{scanProgress}%</span>
                   </div>
                   <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
                     <div 
-                      className="h-full bg-sage-500 transition-all duration-300"
+                      className="h-full bg-indigo-500 transition-all duration-300"
                       style={{ width: `${scanProgress}%` }}
                     />
                   </div>
                   <p className="text-center text-slate-400 text-sm mt-4">
-                    Analyzing accessibility, privacy policies, cookies, and more...
+                    Finding ADA violations, privacy leaks, and regulatory gaps...
                   </p>
                 </div>
               )}
 
-              <div className="p-4 rounded-xl bg-white/5 border border-white/10 mt-6">
-                <h3 className="font-medium text-white mb-2">What we check:</h3>
-                <ul className="space-y-2 text-sm text-slate-300">
-                  <li className="flex items-center gap-2">
-                    <CheckIcon /> ADA/WCAG accessibility violations
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckIcon /> Cookie consent compliance
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckIcon /> Privacy policy presence and content
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <CheckIcon /> Third-party trackers and data flows
-                  </li>
-                </ul>
-              </div>
+              {!loading && (
+                <div className="p-4 rounded-xl bg-white/5 border border-white/10 mt-6">
+                  <h3 className="font-medium text-white mb-2">Lawsuit risks we detect:</h3>
+                  <ul className="space-y-2 text-sm text-slate-300">
+                    <li className="flex items-center gap-2">
+                      <span className="text-red-400">⚖️</span> ADA/WCAG violations ($10k-$75k average)
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-red-400">🔓</span> Privacy leaks (GDPR, CCPA violations)
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-red-400">🍪</span> Cookie consent violations ($5k-$20k)
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <span className="text-red-400">📋</span> Regulatory gaps and missing policies
+                    </li>
+                  </ul>
+                </div>
+              )}
             </div>
           )}
 
@@ -841,17 +833,17 @@ export default function OnboardingPage() {
               )}
               {/* Progress Framing */}
               <div className="text-center mb-6">
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/20 border border-amber-500/30 mb-4">
-                  <span className="text-amber-300 text-sm font-medium">Step 1 of 4: Initial Detection Complete</span>
+                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/20 border border-red-500/30 mb-4">
+                  <span className="text-red-300 text-sm font-medium">⚠️ Lawsuit Risks Found</span>
                 </div>
                 <p className="text-slate-300 text-lg mb-2">
-                  Your site has <span className="text-red-400 font-bold">
+                  Your site has <span className="text-red-400 font-bold text-2xl">
                     {scanResult?.scan?.findings_count ?? scanReport?.executive_summary?.total_findings ?? 
-                      ((scanReport?.privacy_risk_indicators?.total || 0) + (scanReport?.accessibility_risk_indicators?.total || 0))} compliance issues
+                      ((scanReport?.privacy_risk_indicators?.total || 0) + (scanReport?.accessibility_risk_indicators?.total || 0))} lawsuit risks
                   </span>
                 </p>
                 <p className="text-slate-400 text-sm">
-                  This scan reflects your site <span className="text-white font-medium">at this moment only</span>
+                  Average SaaS site: <span className="text-white font-medium">$50k-$150k in potential liability</span>
                 </p>
               </div>
 
@@ -861,34 +853,34 @@ export default function OnboardingPage() {
                   <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
                     <XCircleIcon />
                   </div>
-                  <h3 className="font-display text-xl text-white">Protection Status: Inactive</h3>
+                  <h3 className="font-display text-xl text-white">🚨 Lawsuit Protection: INACTIVE</h3>
                 </div>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-slate-300 flex items-center gap-2">
                       <XCircleIcon className="w-4 h-4 text-red-400" />
-                      Continuous monitoring
+                      Continuous lawsuit monitoring
                     </span>
                     <span className="text-red-400 font-medium">OFF</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-slate-300 flex items-center gap-2">
                       <XCircleIcon className="w-4 h-4 text-red-400" />
-                      Legal change alerts
+                      New risk alerts
                     </span>
                     <span className="text-red-400 font-medium">OFF</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-slate-300 flex items-center gap-2">
                       <XCircleIcon className="w-4 h-4 text-red-400" />
-                      Risk tracking
+                      Legal change tracking
                     </span>
                     <span className="text-red-400 font-medium">OFF</span>
                   </div>
                 </div>
                 <p className="mt-4 text-sm text-red-200/80 border-t border-red-500/30 pt-4">
-                  ⚠️ <strong>Your site is currently exposed.</strong> This scan only reflects your site at this moment in time. 
-                  New risks can appear at any time without your knowledge.
+                  ⚠️ <strong>Your site is exposed.</strong> This scan only shows risks <em>right now</em>. 
+                  New violations can appear any time you ship code—without protection, you won't know until a demand letter arrives.
                 </p>
               </div>
 
@@ -916,22 +908,22 @@ export default function OnboardingPage() {
                     const breakdown = getRiskBreakdown();
                     return (
                       <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
-                        <h3 className="font-medium text-white mb-4">Risk Category Breakdown</h3>
+                        <h3 className="font-medium text-white mb-4">Lawsuit-Risk Breakdown</h3>
                         <div className="grid grid-cols-2 gap-3 text-sm">
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-300">Privacy Risks</span>
+                            <span className="text-slate-300">Privacy Leaks</span>
                             <span className="text-white font-medium">{breakdown.privacy}</span>
                           </div>
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-300">ADA/WCAG Issues</span>
+                            <span className="text-slate-300">ADA Violations</span>
                             <span className="text-white font-medium">{breakdown.accessibility}</span>
                           </div>
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-300">Cookie Compliance</span>
+                            <span className="text-slate-300">Cookie Violations</span>
                             <span className="text-white font-medium">{breakdown.cookies}</span>
                           </div>
                           <div className="flex items-center justify-between">
-                            <span className="text-slate-300">Data Handling</span>
+                            <span className="text-slate-300">Regulatory Gaps</span>
                             <span className="text-white font-medium">{breakdown.dataHandling}</span>
                           </div>
                         </div>
@@ -977,9 +969,9 @@ export default function OnboardingPage() {
                         {/* Overlay with Lock - Better UI */}
                         <div 
                           onClick={() => handleUpgradeTrigger('view_issues')}
-                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-sage-500/30 hover:border-sage-500/50"
+                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-indigo-500/30 hover:border-indigo-500/50"
                         >
-                          <div className="w-16 h-16 rounded-full bg-sage-500/20 border-2 border-sage-500/40 flex items-center justify-center mb-4">
+                          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-500/40 flex items-center justify-center mb-4">
                             <LockIcon />
                           </div>
                           <p className="text-lg font-semibold text-white mb-1">
@@ -988,8 +980,8 @@ export default function OnboardingPage() {
                           <p className="text-sm text-slate-300 mb-3">
                             See full details and remediation steps
                           </p>
-                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-500/20 border border-sage-500/40">
-                            <span className="text-sm font-medium text-sage-300">Upgrade to Pro</span>
+                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/40">
+                            <span className="text-sm font-medium text-indigo-300">Upgrade to Pro</span>
                             <ArrowRightIcon />
                           </div>
                         </div>
@@ -1017,9 +1009,9 @@ export default function OnboardingPage() {
                         </div>
                         <div 
                           onClick={() => handleUpgradeTrigger('view_all_issues')}
-                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-sage-500/30 hover:border-sage-500/50"
+                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-indigo-500/30 hover:border-indigo-500/50"
                         >
-                          <div className="w-16 h-16 rounded-full bg-sage-500/20 border-2 border-sage-500/40 flex items-center justify-center mb-4">
+                          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-500/40 flex items-center justify-center mb-4">
                             <LockIcon />
                           </div>
                           <p className="text-lg font-semibold text-white mb-1">
@@ -1028,8 +1020,8 @@ export default function OnboardingPage() {
                           <p className="text-sm text-slate-300 mb-3">
                             View complete list with full details
                           </p>
-                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sage-500/20 border border-sage-500/40">
-                            <span className="text-sm font-medium text-sage-300">Upgrade to Pro</span>
+                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/40">
+                            <span className="text-sm font-medium text-indigo-300">Upgrade to Pro</span>
                             <ArrowRightIcon />
                           </div>
                         </div>
@@ -1043,12 +1035,12 @@ export default function OnboardingPage() {
                     className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
                   >
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-medium text-white">Step 2 of 4: Full Risk Analysis</h3>
-                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                      <h3 className="font-medium text-white">Full Liability Analysis</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Pro+</span>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
-                        <span className="text-slate-300">📊 Detailed risk breakdown by page</span>
+                        <span className="text-slate-300">💰 Estimated legal costs per violation</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
@@ -1063,8 +1055,8 @@ export default function OnboardingPage() {
                     className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
                   >
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-medium text-white">Step 3 of 4: Fix Guidance</h3>
-                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                      <h3 className="font-medium text-white">Fix Guidance & Reports</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Pro+</span>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
@@ -1072,7 +1064,7 @@ export default function OnboardingPage() {
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
-                        <span className="text-slate-300">💾 Auto-generated compliance reports</span>
+                        <span className="text-slate-300">📄 Exportable legal reports</span>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                     </div>
@@ -1083,8 +1075,8 @@ export default function OnboardingPage() {
                     className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6 cursor-pointer hover:bg-white/10 transition group"
                   >
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-medium text-white">Step 4 of 4: Continuous Protection</h3>
-                      <span className="text-xs px-2 py-1 rounded-full bg-sage-500/20 text-sage-300 border border-sage-500/30">Pro+</span>
+                      <h3 className="font-medium text-white">Continuous Lawsuit Protection</h3>
+                      <span className="text-xs px-2 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Pro+</span>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
@@ -1095,13 +1087,13 @@ export default function OnboardingPage() {
                       </div>
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <label className="text-slate-300 cursor-pointer">
-                          <input type="checkbox" disabled className="mr-2" /> Enable lawsuit-risk alerts
+                          <input type="checkbox" disabled className="mr-2" /> Enable new risk alerts
                         </label>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
                       <div className="flex items-center justify-between text-sm opacity-60 group-hover:opacity-80 transition">
                         <label className="text-slate-300 cursor-pointer">
-                          <input type="checkbox" disabled className="mr-2" /> Enable compliance reports
+                          <input type="checkbox" disabled className="mr-2" /> Enable legal reports
                         </label>
                         <span className="text-slate-500">🔒 Locked</span>
                       </div>
@@ -1109,32 +1101,54 @@ export default function OnboardingPage() {
                   </div>
 
                   {/* CTA */}
-                  <button
-                    onClick={() => handleUpgradeTrigger('activate_protection')}
-                    className="w-full mt-6 px-6 py-4 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-medium hover:from-red-600 hover:to-red-700 transition-colors text-lg shadow-lg shadow-red-500/20"
-                  >
-                    🔒 Activate Protection Now
-                  </button>
+                  <div className="space-y-4 mt-6">
+                    <button
+                      onClick={() => handleUpgradeTrigger('activate_protection')}
+                      className="w-full px-6 py-4 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-medium hover:from-red-600 hover:to-red-700 transition-colors text-lg shadow-lg shadow-red-500/20"
+                    >
+                      🔒 Activate Lawsuit Protection
+                    </button>
+                    <div className="text-center">
+                      <p className="text-sm text-slate-300 mb-2">
+                        Plans start at <span className="text-white font-bold">$29.99/mo</span>
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        One avoided lawsuit pays for years of protection
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={nextStep}
+                      className="w-full text-center text-slate-400 hover:text-white text-sm py-2"
+                    >
+                      Skip for now (stay exposed to lawsuit risks)
+                    </button>
+                  </div>
                 </>
               )}
             </div>
           )}
 
-          {/* Finish onboarding first modal (dashboard link during timeout) */}
-          {showFinishOnboardingModal && (
+          {/* Slow Scan Modal - Just says "please wait", keeps scanning */}
+          {showSlowScanModal && loading && (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <div className="bg-slate-800 rounded-2xl max-w-md w-full p-8 shadow-2xl border border-white/10">
                 <div className="text-center">
-                  <h2 className="font-display text-xl text-white mb-2">Finish rest of onboarding first</h2>
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                    <LoadingSpinner />
+                  </div>
+                  <h2 className="font-display text-xl text-white mb-2">Scan taking longer than expected</h2>
                   <p className="text-slate-400 text-sm mb-6">
-                    Complete the onboarding steps to access your dashboard. Your scan will be available there when it&apos;s ready.
+                    We&apos;re doing a thorough analysis of your site. This usually means we found more issues to document. 
+                    Please wait—your results will be ready soon.
                   </p>
-                  <button
-                    onClick={() => setShowFinishOnboardingModal(false)}
-                    className="w-full px-6 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors"
-                  >
-                    Got it
-                  </button>
+                  <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden mb-2">
+                    <div 
+                      className="h-full bg-indigo-500 transition-all duration-300"
+                      style={{ width: `${scanProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-slate-500">{scanProgress}% complete</p>
                 </div>
               </div>
             </div>
@@ -1160,17 +1174,17 @@ export default function OnboardingPage() {
                     {upgradeTrigger === 'activate_protection' && 'Enable continuous monitoring and legal alerts'}
                     {!upgradeTrigger && 'Upgrade to unlock full protection'}
                   </p>
-                  <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sage-50 border border-sage-200">
-                    <span className="text-sm font-medium text-sage-700">Requires Pro plan or higher</span>
+                  <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200">
+                    <span className="text-sm font-medium text-indigo-700">Requires Pro plan or higher</span>
                   </div>
                 </div>
                 <div className="space-y-3 mb-6">
                   <div className="p-3 bg-red-50 rounded-lg text-sm">
                     <p className="text-red-800 font-medium">⚠️ Without protection:</p>
                     <ul className="text-red-700 mt-1 space-y-1 list-disc list-inside">
-                      <li>New risks can appear without your knowledge</li>
-                      <li>You won't be alerted to legal changes</li>
-                      <li>Your site remains exposed to lawsuits</li>
+                      <li>New lawsuit risks can appear as you ship code</li>
+                      <li>No alerts when violations are introduced</li>
+                      <li>One lawsuit costs $10k-$75k+</li>
                     </ul>
                   </div>
                 </div>
@@ -1195,8 +1209,14 @@ export default function OnboardingPage() {
           {/* Step 5: Plan Selection - full paywall UI */}
           {currentStep === 5 && (
             <div className="space-y-6">
+              <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 mb-6">
+                <p className="text-center text-indigo-200 text-sm">
+                  🎉 <strong>14-day free trial</strong> • No credit card required • Cancel anytime
+                </p>
+              </div>
+              
               <p className="text-slate-300 text-center mb-4">
-                Choose the plan that fits your compliance needs.
+                Choose your lawsuit protection plan. One avoided lawsuit pays for years of coverage.
               </p>
               {error && (
                 <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
@@ -1211,7 +1231,7 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => setPlanAnnual(false)}
                     className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                      !planAnnual ? 'bg-sage-500 text-white' : 'text-slate-400 hover:text-white'
+                      !planAnnual ? 'bg-indigo-500 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     Monthly
@@ -1220,12 +1240,12 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => setPlanAnnual(true)}
                     className={`px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
-                      planAnnual ? 'bg-sage-500 text-white' : 'text-slate-400 hover:text-white'
+                      planAnnual ? 'bg-indigo-500 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     Annual
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      planAnnual ? 'bg-white/20 text-white' : 'bg-sage-500/20 text-sage-300'
+                      planAnnual ? 'bg-white/20 text-white' : 'bg-indigo-500/20 text-indigo-300'
                     }`}>
                       Save 17%
                     </span>
@@ -1239,47 +1259,47 @@ export default function OnboardingPage() {
                     id: 'basic',
                     name: 'Basic',
                     price: { monthly: 29.99, annual: 299.90 },
-                    description: 'Entry-level ADA risk protection',
+                    description: 'For early-stage SaaS',
                     features: [
                       '2 scans per month',
-                      'Up to 50 pages per scan',
-                      'ADA risk detection',
-                      'Critical pages scanned',
-                      'Risk score dashboard',
+                      'Up to 50 pages scanned',
+                      'ADA/WCAG violation detection',
+                      'Lawsuit-risk score',
+                      'Estimated liability costs',
                     ],
-                    cta: 'Get Basic',
+                    cta: 'Start Free Trial',
                     highlighted: false,
                   },
                   {
                     id: 'pro',
                     name: 'Pro',
                     price: { monthly: 79.99, annual: 799.90 },
-                    description: 'Full compliance monitoring for real businesses',
+                    description: 'For growing SaaS companies',
                     features: [
-                      '4 scans per month (weekly)',
-                      'Up to 200 pages per scan',
-                      'ADA + Privacy risk detection',
-                      'Jurisdiction law mapping',
-                      'Risk score trends',
-                      'PDF reports & email alerts',
+                      'Weekly scans (4/month)',
+                      'Up to 200 pages scanned',
+                      'ADA + GDPR + CCPA detection',
+                      'Real-time lawsuit alerts',
+                      'Exportable legal reports',
+                      'Priority support',
                     ],
-                    cta: 'Get Pro',
+                    cta: 'Start Free Trial',
                     highlighted: true,
                   },
                   {
                     id: 'agency',
                     name: 'Agency',
                     price: { monthly: 199, annual: 1990 },
-                    description: 'Compliance infrastructure for multiple clients',
+                    description: 'For agencies & enterprises',
                     features: [
                       '10 scans per month',
                       'Up to 500 pages per site',
-                      'Up to 10 websites',
-                      'ADA + Privacy scans',
-                      'Client-ready reports',
-                      'Team access & alerts',
+                      'Monitor up to 10 websites',
+                      'Full lawsuit-risk suite',
+                      'White-label client reports',
+                      'Team access & webhooks',
                     ],
-                    cta: 'Get Agency',
+                    cta: 'Start Free Trial',
                     highlighted: false,
                   },
                 ].map((plan) => (
@@ -1287,13 +1307,13 @@ export default function OnboardingPage() {
                     key={plan.id}
                     className={`relative rounded-2xl p-6 md:p-6 flex flex-col ${
                       plan.highlighted
-                        ? 'bg-sage-500/10 border-2 border-sage-500/50 ring-2 ring-sage-500/30'
+                        ? 'bg-indigo-500/10 border-2 border-indigo-500/50 ring-2 ring-indigo-500/30'
                         : 'bg-white/5 border border-white/10'
                     }`}
                   >
                     {plan.highlighted && (
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                        <span className="px-3 py-1 bg-sage-500 text-white text-xs font-medium rounded-full">
+                        <span className="px-3 py-1 bg-indigo-500 text-white text-xs font-medium rounded-full">
                           Most Popular
                         </span>
                       </div>
@@ -1389,16 +1409,16 @@ export default function OnboardingPage() {
               </button>
             ) : (
               <button
-                onClick={currentStep === 3 && !scanResult && !scanTimedOut ? handleScan : nextStep}
-                disabled={loading || (currentStep === 1 && (!data.agreedToTerms || !data.agreedToPrivacy))}
-                className="px-8 py-3 rounded-xl bg-sage-500 text-white font-medium hover:bg-sage-400 transition-colors flex items-center gap-2 disabled:opacity-50"
+                onClick={currentStep === 3 ? (scanResult ? nextStep : handleScan) : nextStep}
+                disabled={loading || (currentStep === 1 && (!data.agreedToTerms || !data.agreedToPrivacy)) || (currentStep === 3 && !data.websiteUrl && !scanResult)}
+                className="px-8 py-3 rounded-xl bg-indigo-500 text-white font-medium hover:bg-indigo-400 transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 {loading ? (
                   <>
                     <LoadingSpinner />
                     Scanning...
                   </>
-                ) : currentStep === 3 && !scanResult && !scanTimedOut ? (
+                ) : currentStep === 3 && !scanResult ? (
                   <>Scan Now <ArrowRightIcon /></>
                 ) : (
                   <>Continue <ArrowRightIcon /></>

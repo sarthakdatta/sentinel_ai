@@ -197,14 +197,50 @@ sentinel/
 
 ## Next Steps (Future Enhancements)
 
-- [ ] Stripe payment integration (subscriptions)
-- [ ] PDF report generation
-- [ ] Email report delivery
-- [ ] OAuth Google login
+- [x] Stripe payment integration (subscriptions) ✅
+- [x] PDF report generation ✅
+- [x] Email report delivery ✅ **NEW!**
+- [x] OAuth Google login ✅
 - [ ] Redis queue for scan processing
 - [ ] Rate limiting per user plan
-- [ ] Scheduled/recurring scans
+- [x] Scheduled/recurring scans ✅
 - [ ] API access for agencies
+
+## Email System
+
+Sentinel now includes a comprehensive email system powered by MS365 (sentinel-agency.com):
+
+### Features
+- ✅ **Automatic Scan Reports**: Paid users receive detailed PDF reports via email
+- ✅ **Welcome Emails**: Sent to all new users upon signup
+- ✅ **Quota Alerts**: Smart reminders when scans are running low
+- ✅ **Trial Scan Teasers**: Free users get upgrade prompts
+
+### Quick Setup
+```bash
+# Run the setup script
+./scripts/setup-ms365-email.sh
+
+# Test the configuration
+node scripts/test-email.js
+```
+
+### Documentation
+- **Quick Start**: [EMAIL_QUICK_START.md](./EMAIL_QUICK_START.md) - 5-minute setup
+- **Setup Checklist**: [EMAIL_SETUP_CHECKLIST.md](./EMAIL_SETUP_CHECKLIST.md) - Complete verification
+- **Implementation Guide**: [EMAIL_IMPLEMENTATION_SUMMARY.md](./EMAIL_IMPLEMENTATION_SUMMARY.md) - Full details
+- **Quick Reference**: [EMAIL_QUICK_REFERENCE.md](./EMAIL_QUICK_REFERENCE.md) - Common tasks
+- **System Architecture**: [EMAIL_SYSTEM.md](./EMAIL_SYSTEM.md) - Technical details
+
+### Required Environment Variables
+```bash
+SMTP_HOST=smtp.office365.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=noreply@sentinel-agency.com
+SMTP_PASS=your-password
+EMAIL_FROM=Sentinel Agency <noreply@sentinel-agency.com>
+```
 
 ## License
 

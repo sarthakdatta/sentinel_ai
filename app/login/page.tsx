@@ -36,7 +36,16 @@ export default function LoginPage() {
       await api.login(formData.email, formData.password);
       router.push('/dashboard');
     } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
+      // Handle specific error types
+      if (err.message?.includes('429') || err.message?.includes('rate limit')) {
+        setError('Too many login attempts. Please wait a moment and try again.');
+      } else if (err.message?.includes('401') || err.message?.includes('Unauthorized')) {
+        setError('Invalid email or password. Please check your credentials.');
+      } else if (err.message?.includes('connect') || err.message?.includes('Network')) {
+        setError('Unable to connect to the server. Please check your internet connection.');
+      } else {
+        setError(err.message || 'Login failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -52,58 +61,64 @@ export default function LoginPage() {
         </div>
         
         {/* Gradient Orbs */}
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-sage-500/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-amber-500/20 rounded-full blur-3xl" />
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/30 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl" />
         
         <div className="relative z-10 flex flex-col justify-center px-16 py-12">
           <Link href="/" className="flex items-center gap-3 mb-12">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sage-400 to-sage-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center">
               <ShieldIcon />
             </div>
             <span className="font-display text-2xl">Sentinel</span>
           </Link>
           
           <h1 className="font-display text-4xl xl:text-5xl mb-6 text-balance">
-            Welcome back
+            Welcome back to your lawsuit protection
           </h1>
           <p className="text-xl text-slate-400 mb-8 max-w-md">
-            Sign in to access your compliance dashboard and monitor your website's legal risk.
+            Sign in to monitor your SaaS website for lawsuit risks and stay protected.
           </p>
           
           <div className="space-y-6">
             <div className="flex items-start gap-4">
-              <div className="w-8 h-8 rounded-lg bg-sage-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <svg className="w-4 h-4 text-sage-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
               <div>
-                <div className="font-medium mb-1">Real-time monitoring</div>
-                <div className="text-sm text-slate-400">Get instant alerts when new risks are detected</div>
+                <div className="font-medium mb-1">Real-time lawsuit monitoring</div>
+                <div className="text-sm text-slate-400">Get alerts when new violations are detected</div>
               </div>
             </div>
             <div className="flex items-start gap-4">
-              <div className="w-8 h-8 rounded-lg bg-sage-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <svg className="w-4 h-4 text-sage-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
               <div>
-                <div className="font-medium mb-1">Detailed reports</div>
-                <div className="text-sm text-slate-400">Law-mapped findings with remediation guidance</div>
+                <div className="font-medium mb-1">Liability cost tracking</div>
+                <div className="text-sm text-slate-400">See estimated legal costs for each violation</div>
               </div>
             </div>
             <div className="flex items-start gap-4">
-              <div className="w-8 h-8 rounded-lg bg-sage-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <svg className="w-4 h-4 text-sage-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
               </div>
               <div>
-                <div className="font-medium mb-1">Multi-jurisdiction</div>
-                <div className="text-sm text-slate-400">GDPR, ADA, CalOPPA and more covered</div>
+                <div className="font-medium mb-1">Full ADA & privacy coverage</div>
+                <div className="text-sm text-slate-400">WCAG, GDPR, CCPA, and more</div>
               </div>
             </div>
+          </div>
+          
+          <div className="mt-12 p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30">
+            <p className="text-sm text-indigo-200">
+              💰 <strong>Average SaaS site:</strong> $50k-$150k in lawsuit risks detected
+            </p>
           </div>
         </div>
       </div>
@@ -113,7 +128,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white">
               <ShieldIcon />
             </div>
             <span className="font-display text-xl text-slate-900">Sentinel</span>
@@ -123,7 +138,7 @@ export default function LoginPage() {
             <h2 className="font-display text-3xl text-slate-900 mb-2">Sign in</h2>
             <p className="text-slate-600">
               Don't have an account?{' '}
-              <Link href="/register" className="link">Create one free</Link>
+              <Link href="/register" className="text-indigo-600 hover:text-indigo-700 font-medium">Create one free</Link>
             </p>
           </div>
           
@@ -154,7 +169,7 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="password" className="label mb-0">Password</label>
-                <Link href="/forgot-password" className="text-sm text-sage-600 hover:text-sage-700">
+                <Link href="/forgot-password" className="text-sm text-indigo-600 hover:text-indigo-700">
                   Forgot password?
                 </Link>
               </div>

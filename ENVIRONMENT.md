@@ -71,6 +71,19 @@ STRIPE_PRICE_AGENCY_ANNUAL=price_xxx
 
 ### Email (SMTP)
 
+**MS365 / Outlook (Recommended for sentinel-agency.com):**
+
+```bash
+SMTP_HOST=smtp.office365.com
+SMTP_PORT=587
+SMTP_SECURE=false                    # Use STARTTLS (false for port 587)
+SMTP_USER=noreply@sentinel-agency.com
+SMTP_PASS=your-ms365-password
+EMAIL_FROM=Sentinel Agency <noreply@sentinel-agency.com>
+```
+
+**Gmail (Alternative):**
+
 For Gmail: Use an App Password, not your regular password.
 Enable 2FA, then create App Password at: https://myaccount.google.com/apppasswords
 
@@ -81,6 +94,22 @@ SMTP_SECURE=false
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
 EMAIL_FROM=Sentinel.ai <noreply@sentinel.ai>
+```
+
+**Other Providers (SendGrid, Postmark, etc.):**
+
+```bash
+# SendGrid SMTP
+SMTP_HOST=smtp.sendgrid.net
+SMTP_PORT=587
+SMTP_USER=apikey
+SMTP_PASS=your-sendgrid-api-key
+
+# Postmark SMTP
+SMTP_HOST=smtp.postmarkapp.com
+SMTP_PORT=587
+SMTP_USER=your-server-token
+SMTP_PASS=your-server-token
 ```
 
 ### Redis (for scan queue)

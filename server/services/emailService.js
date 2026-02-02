@@ -5,8 +5,7 @@ const pool = require('../db/connection');
 // Centralized default "from" address used across all outbound emails
 const DEFAULT_FROM =
   process.env.EMAIL_FROM ||
-  process.env.SMTP_USER ||
-  'sentinelservice00@gmail.com';
+  'Sentinel Agency <noreply@sentinel-agency.com>';
 
 class EmailService {
   constructor() {
@@ -18,12 +17,16 @@ class EmailService {
   initializeTransporter() {
     // Support multiple email providers
     const emailConfig = {
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      host: process.env.SMTP_HOST || 'smtp.office365.com',
       port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
+      secure: process.env.SMTP_SECURE === 'true', // false for STARTTLS
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
+      },
+      tls: {
+        ciphers: 'SSLv3',
+        rejectUnauthorized: false,
       },
     };
 
@@ -40,7 +43,7 @@ class EmailService {
         },
       });
     } else if (emailConfig.auth.user && emailConfig.auth.pass) {
-      // Standard SMTP
+      // Standard SMTP (MS365, Gmail, SendGrid, etc.)
       this.transporter = nodemailer.createTransport(emailConfig);
     } else {
       // No email configured - use console.log for development

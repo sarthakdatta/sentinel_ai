@@ -148,11 +148,11 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Navigation */}
-      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50">
+      <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 backdrop-blur-sm bg-white/95">
         <div className="container-wide">
           <div className="flex items-center justify-between h-16">
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white">
                 <ShieldIcon />
               </div>
               <span className="font-display text-xl text-slate-900">Sentinel</span>
@@ -164,13 +164,13 @@ export default function DashboardPage() {
                 href="/plans"
                 className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
                   subscription?.plan === 'free'
-                    ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    : 'bg-sage-100 text-sage-700 hover:bg-sage-200'
+                    ? 'bg-red-50 text-red-700 hover:bg-red-100 border border-red-200'
+                    : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200'
                 }`}
               >
                 {getPlanName(subscription?.plan || 'free')}
                 {subscription?.plan === 'free' && (
-                  <span className="text-xs text-amber-600 ml-1">Upgrade</span>
+                  <span className="text-xs bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full ml-1">Upgrade</span>
                 )}
               </Link>
               
@@ -178,10 +178,11 @@ export default function DashboardPage() {
               <Link
                 href="/dashboard/alerts"
                 className="relative p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Alerts"
               >
                 <BellIcon />
                 {alerts.length > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full ring-2 ring-white" />
                 )}
               </Link>
               
@@ -189,6 +190,7 @@ export default function DashboardPage() {
               <Link
                 href="/dashboard/settings"
                 className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                title="Settings"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
@@ -204,7 +206,7 @@ export default function DashboardPage() {
                     api.clearToken();
                     router.push('/login');
                   }}
-                  className="text-sm text-slate-500 hover:text-slate-700"
+                  className="text-sm text-slate-500 hover:text-slate-700 transition-colors"
                 >
                   Sign out
                 </button>
@@ -218,12 +220,12 @@ export default function DashboardPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
           <div>
-            <h1 className="font-display text-2xl md:text-3xl text-slate-900">Dashboard</h1>
-            <p className="text-slate-600 mt-1">Monitor your website compliance status</p>
+            <h1 className="font-display text-2xl md:text-3xl text-slate-900">Lawsuit Protection Dashboard</h1>
+            <p className="text-slate-600 mt-1">Monitor your SaaS website for lawsuit risks</p>
           </div>
           <button
             onClick={() => setShowNewScan(true)}
-            className="btn-primary"
+            className="btn-primary shadow-lg shadow-indigo-500/20"
           >
             <PlusIcon />
             New Scan
@@ -232,16 +234,21 @@ export default function DashboardPage() {
 
         {/* Subscription Banner */}
         {subscription?.plan === 'free' && (
-          <div className="card bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 mb-8">
+          <div className="card bg-gradient-to-r from-red-500 to-red-600 text-white p-6 mb-8 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
-                <h3 className="font-display text-lg mb-1">Unlock full compliance monitoring</h3>
-                <p className="text-slate-400 text-sm">
-                  Upgrade to Pro for privacy scanning, email alerts, and unlimited detailed reports.
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 mb-3">
+                  <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                  <span className="text-sm font-medium">⚠️ Protection Inactive</span>
+                </div>
+                <h3 className="font-display text-xl mb-2">Your site is exposed to lawsuit risks</h3>
+                <p className="text-white/90 text-sm">
+                  Upgrade to Pro for continuous monitoring, real-time alerts, and detailed remediation guidance. 
+                  One avoided lawsuit pays for years of protection.
                 </p>
               </div>
-              <Link href="/plans" className="btn-primary btn-sm whitespace-nowrap">
-                Upgrade Now
+              <Link href="/plans" className="btn-primary bg-white text-red-600 hover:bg-slate-50 whitespace-nowrap shadow-lg">
+                Activate Protection
               </Link>
             </div>
           </div>
@@ -379,7 +386,7 @@ export default function DashboardPage() {
           <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <h2 className="font-display text-lg text-slate-900">Recent Scans</h2>
-              <span className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded">Risk indicators only • <Link href="/disclaimer" className="text-sage-600 hover:underline">Not legal advice</Link></span>
+              <span className="text-xs text-slate-400 bg-slate-100 px-2 py-1 rounded">Lawsuit risk indicators • <Link href="/disclaimer" className="text-indigo-600 hover:underline">Not legal advice</Link></span>
             </div>
             <span className="text-sm text-slate-500">{scans.length} total</span>
           </div>
@@ -454,7 +461,7 @@ export default function DashboardPage() {
                       <td className="table-cell text-right">
                         <Link
                           href={`/scan/${scan.id}`}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-sage-600 hover:text-sage-700"
+                          className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700 transition-colors"
                         >
                           View
                           <ExternalLinkIcon />

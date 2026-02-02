@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 
@@ -12,7 +12,7 @@ const ShieldIcon = () => (
 );
 
 const CheckIcon = () => (
-  <svg className="w-4 h-4 text-sage-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+  <svg className="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
   </svg>
 );
@@ -26,6 +26,7 @@ const LoadingSpinner = () => (
 
 export default function RegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     email: '',
@@ -36,6 +37,14 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [errors, setErrors] = useState<Array<{field: string, message: string}>>([]);
   const [loading, setLoading] = useState(false);
+
+  // Pre-fill email from URL params
+  useEffect(() => {
+    const emailParam = searchParams.get('email');
+    if (emailParam) {
+      setFormData(prev => ({ ...prev, email: emailParam }));
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,66 +79,66 @@ export default function RegisterPage() {
   };
 
   const benefits = [
-    'Free website compliance scan',
-    'Risk score and findings summary',
+    'Free lawsuit-risk scan',
+    'See potential liability costs',
     'No credit card required',
-    'Results in under 3 minutes',
+    'Results in 2 minutes',
   ];
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-slate-900 text-white relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-indigo-600 via-indigo-700 to-blue-700 text-white relative overflow-hidden">
         {/* Background Pattern */}
         <div className="absolute inset-0 opacity-10">
           <div className="absolute inset-0 pattern-grid" style={{ backgroundSize: '48px 48px' }} />
         </div>
         
         {/* Gradient Orbs */}
-        <div className="absolute top-1/3 left-1/3 w-96 h-96 bg-sage-500/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-amber-500/20 rounded-full blur-3xl" />
+        <div className="absolute top-1/3 left-1/3 w-96 h-96 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-blue-400/20 rounded-full blur-3xl" />
         
         <div className="relative z-10 flex flex-col justify-center px-16 py-12">
-          <Link href="/" className="flex items-center gap-3 mb-12">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sage-400 to-sage-600 flex items-center justify-center">
+          <Link href="/" className="flex items-center gap-3 mb-12 group">
+            <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center group-hover:bg-white/30 transition-colors">
               <ShieldIcon />
             </div>
             <span className="font-display text-2xl">Sentinel</span>
           </Link>
           
-          <h1 className="font-display text-4xl xl:text-5xl mb-6 text-balance">
-            Start protecting your business today
+          <h1 className="font-display text-4xl xl:text-5xl mb-6 text-balance leading-tight">
+            Find lawsuit risks before lawyers do
           </h1>
-          <p className="text-xl text-slate-400 mb-10 max-w-md">
-            Join thousands of companies that use Sentinel to stay ahead of compliance risks.
+          <p className="text-xl text-indigo-100 mb-10 max-w-md leading-relaxed">
+            Join 500+ SaaS companies using Sentinel to avoid $50k-$500k in legal fees.
           </p>
           
           <div className="space-y-4">
             {benefits.map((benefit, index) => (
               <div key={index} className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-sage-500/20 flex items-center justify-center">
+                <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm">
                   <CheckIcon />
                 </div>
-                <span className="text-slate-300">{benefit}</span>
+                <span className="text-indigo-50">{benefit}</span>
               </div>
             ))}
           </div>
           
           {/* Social Proof */}
-          <div className="mt-12 pt-8 border-t border-slate-800">
+          <div className="mt-12 pt-8 border-t border-white/10">
             <div className="flex items-center gap-4">
               <div className="flex -space-x-2">
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-900 flex items-center justify-center text-xs font-medium"
+                    className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-sm border-2 border-indigo-700 flex items-center justify-center text-xs font-medium"
                   >
                     {String.fromCharCode(64 + i)}
                   </div>
                 ))}
               </div>
-              <div className="text-sm text-slate-400">
-                <span className="text-white font-medium">500+</span> companies signed up this month
+              <div className="text-sm text-indigo-100">
+                <span className="text-white font-semibold">500+</span> SaaS companies scanning this month
               </div>
             </div>
           </div>
@@ -141,7 +150,7 @@ export default function RegisterPage() {
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sage-500 to-sage-600 flex items-center justify-center text-white">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white shadow-sm">
               <ShieldIcon />
             </div>
             <span className="font-display text-xl text-slate-900">Sentinel</span>
@@ -151,14 +160,14 @@ export default function RegisterPage() {
             <h2 className="font-display text-3xl text-slate-900 mb-2">Create your account</h2>
             <p className="text-slate-600">
               Already have an account?{' '}
-              <Link href="/login" className="link">Sign in</Link>
+              <Link href="/login" className="text-indigo-600 font-medium hover:text-indigo-500 transition-colors">Sign in</Link>
             </p>
           </div>
           
           {/* Progress Steps */}
           <div className="flex items-center gap-2 mb-8">
-            <div className={`flex-1 h-1 rounded-full transition-colors ${step >= 1 ? 'bg-sage-500' : 'bg-slate-200'}`} />
-            <div className={`flex-1 h-1 rounded-full transition-colors ${step >= 2 ? 'bg-sage-500' : 'bg-slate-200'}`} />
+            <div className={`flex-1 h-1 rounded-full transition-colors ${step >= 1 ? 'bg-indigo-600' : 'bg-slate-200'}`} />
+            <div className={`flex-1 h-1 rounded-full transition-colors ${step >= 2 ? 'bg-indigo-600' : 'bg-slate-200'}`} />
           </div>
           
           {error && (
@@ -224,7 +233,7 @@ export default function RegisterPage() {
                     }
                   }}
                   disabled={!formData.email || formData.password.length < 8}
-                  className="btn-primary w-full justify-center"
+                  className="w-full px-6 py-3.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Continue
                 </button>
@@ -278,14 +287,14 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="btn-outline flex-1 justify-center"
+                    className="flex-1 px-6 py-3.5 rounded-xl border-2 border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition-colors"
                   >
                     Back
                   </button>
                   <button
                     type="submit"
                     disabled={loading}
-                    className="btn-primary flex-1 justify-center"
+                    className="flex-1 px-6 py-3.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <>
@@ -316,7 +325,7 @@ export default function RegisterPage() {
               {/* Social Login */}
               <a 
                 href="/api/auth/google"
-                className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 transition-all"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -324,16 +333,16 @@ export default function RegisterPage() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                <span className="text-sm font-medium text-slate-700">Google</span>
+                <span className="text-sm font-medium text-slate-700">Continue with Google</span>
               </a>
             </>
           )}
           
-          <p className="mt-8 text-center text-xs text-slate-500">
+          <p className="mt-8 text-center text-xs text-slate-500 leading-relaxed">
             By creating an account, you agree to our{' '}
-            <a href="#" className="underline hover:text-slate-700">Terms of Service</a>
+            <Link href="/terms" className="text-indigo-600 hover:text-indigo-500 underline">Terms of Service</Link>
             {' '}and{' '}
-            <a href="#" className="underline hover:text-slate-700">Privacy Policy</a>
+            <Link href="/privacy" className="text-indigo-600 hover:text-indigo-500 underline">Privacy Policy</Link>
           </p>
         </div>
       </div>
