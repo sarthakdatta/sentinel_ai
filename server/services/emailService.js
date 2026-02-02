@@ -3,9 +3,10 @@ const pdfGenerator = require('./pdfGenerator');
 const pool = require('../db/connection');
 
 // Centralized default "from" address used across all outbound emails
+// Note: Use onboarding@resend.dev for testing, or verify your own domain in Resend
 const DEFAULT_FROM =
   process.env.EMAIL_FROM ||
-  'Sentinel Agency <noreply@sentinel-agency.com>';
+  'Sentinel Agency <onboarding@resend.dev>';
 
 class EmailService {
   constructor() {
@@ -15,18 +16,14 @@ class EmailService {
   }
 
   initializeTransporter() {
-    // Support multiple email providers
+    // Support multiple email providers (Resend, SendGrid, MS365, Gmail, etc.)
     const emailConfig = {
-      host: process.env.SMTP_HOST || 'smtp.office365.com',
+      host: process.env.SMTP_HOST || 'smtp.resend.com',
       port: parseInt(process.env.SMTP_PORT || '587'),
       secure: process.env.SMTP_SECURE === 'true', // false for STARTTLS
       auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
-      },
-      tls: {
-        ciphers: 'SSLv3',
-        rejectUnauthorized: false,
       },
     };
 
