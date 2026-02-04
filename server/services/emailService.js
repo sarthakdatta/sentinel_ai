@@ -8,6 +8,18 @@ const DEFAULT_FROM =
   process.env.EMAIL_FROM ||
   'Sentinel Agency <onboarding@resend.dev>';
 
+// When set (e.g. to your Resend account email), all emails are sent to this address instead.
+// Use this when using Resend's testing from (onboarding@resend.dev), which only allows sending to your own email.
+// Leave unset for production or after verifying a domain.
+function resolveTo(intendedRecipient) {
+  const testRecipient = process.env.EMAIL_TEST_RECIPIENT;
+  if (testRecipient) {
+    console.log(`[Email] Test mode: redirecting to ${testRecipient} (intended: ${intendedRecipient})`);
+    return testRecipient;
+  }
+  return intendedRecipient;
+}
+
 class EmailService {
   constructor() {
     // Initialize email transporter
@@ -86,7 +98,7 @@ class EmailService {
       // Prepare email
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: recipientEmail,
+        to: resolveTo(recipientEmail),
         subject: `Sentinel.ai Legal Risk Report - ${scan.domain}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -170,7 +182,7 @@ class EmailService {
 
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: user.email,
+        to: resolveTo(user.email),
         subject: `Sentinel.ai Alert: ${alert.title}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -226,7 +238,7 @@ class EmailService {
       
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: email,
+        to: resolveTo(email),
         subject: 'Reset Your Sentinel.ai Password',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -278,7 +290,7 @@ class EmailService {
       
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: email,
+        to: resolveTo(email),
         subject: 'Welcome to Sentinel.ai - Get Started with Your First Scan',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -342,7 +354,7 @@ class EmailService {
       
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: email,
+        to: resolveTo(email),
         subject: 'Verify Your Sentinel.ai Email Address',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -431,7 +443,7 @@ class EmailService {
 
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: email,
+        to: resolveTo(email),
         subject: 'Welcome to Sentinel.ai — Your Account is Ready',
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -645,7 +657,7 @@ class EmailService {
 
       const mailOptions = {
         from: DEFAULT_FROM,
-        to: email,
+        to: resolveTo(email),
         subject: subjects[emailType] || subjects.scan_quota_2_remaining,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -790,8 +802,8 @@ class EmailService {
 
       // Prepare email with anti-churn messaging
       const mailOptions = {
-        from: process.env.EMAIL_FROM || process.env.SMTP_USER || 'noreply@sentinel.ai',
-        to: scan.email,
+        from: DEFAULT_FROM,
+        to: resolveTo(scan.email),
         subject: `⚠️ Your site has ${breakdown.total_findings || 0} compliance issues - Protection needed`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
