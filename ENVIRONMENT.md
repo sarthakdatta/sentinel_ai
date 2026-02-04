@@ -60,13 +60,13 @@ STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
 STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
 STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
 
-# Stripe Price IDs (create these in Stripe Dashboard)
-STRIPE_PRICE_BASIC_MONTHLY=price_xxx
-STRIPE_PRICE_BASIC_ANNUAL=price_xxx
-STRIPE_PRICE_PRO_MONTHLY=price_xxx
-STRIPE_PRICE_PRO_ANNUAL=price_xxx
-STRIPE_PRICE_AGENCY_MONTHLY=price_xxx
-STRIPE_PRICE_AGENCY_ANNUAL=price_xxx
+# Stripe Price IDs (create Products/Prices in Stripe Dashboard → Products, then copy each Price ID)
+STRIPE_BASIC_MONTHLY_PRICE_ID=price_xxx
+STRIPE_BASIC_ANNUAL_PRICE_ID=price_xxx
+STRIPE_PRO_MONTHLY_PRICE_ID=price_xxx
+STRIPE_PRO_ANNUAL_PRICE_ID=price_xxx
+STRIPE_AGENCY_MONTHLY_PRICE_ID=price_xxx
+STRIPE_AGENCY_ANNUAL_PRICE_ID=price_xxx
 ```
 
 ### Email (SMTP)
@@ -155,6 +155,13 @@ fly secrets set JWT_SECRET="..."
 fly secrets set SESSION_SECRET="..."
 fly secrets set STRIPE_SECRET_KEY="sk_live_..."
 fly secrets set STRIPE_WEBHOOK_SECRET="whsec_..."
+# Required for checkout; create Prices in Stripe Dashboard and set:
+fly secrets set STRIPE_BASIC_MONTHLY_PRICE_ID="price_xxx"
+fly secrets set STRIPE_BASIC_ANNUAL_PRICE_ID="price_xxx"
+fly secrets set STRIPE_PRO_MONTHLY_PRICE_ID="price_xxx"
+fly secrets set STRIPE_PRO_ANNUAL_PRICE_ID="price_xxx"
+fly secrets set STRIPE_AGENCY_MONTHLY_PRICE_ID="price_xxx"
+fly secrets set STRIPE_AGENCY_ANNUAL_PRICE_ID="price_xxx"
 fly secrets set REDIS_HOST="..."
 fly secrets set SMTP_USER="..."
 fly secrets set SMTP_PASS="..."
