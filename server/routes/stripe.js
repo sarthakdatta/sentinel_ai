@@ -62,12 +62,21 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
     }
 
     // Resolve optional coupon/promotion code (customer-facing code string)
+    // Look up by code; match is case-insensitive since Stripe stores the exact string you created.
     let discounts;
     if (couponCode && String(couponCode).trim()) {
       const code = String(couponCode).trim();
-      const promos = await stripe.promotionCodes.list({ code, active: true });
+      let promos = await stripe.promotionCodes.list({ code, active: true });
       if (promos.data.length === 0) {
-        return res.status(400).json({ error: 'Invalid or expired coupon code. Please check and try again.' });
+        // Fallback: list active codes and match case-insensitively (Stripe filter is exact match)
+        promos = await stripe.promotionCodes.list({ active: true, limit: 100 });
+        const match = promos.data.find((p) => p.code && p.code.toLowerCase() === code.toLowerCase());
+        if (!match) {
+          return res.status(400).json({
+            error: 'Invalid or expired coupon code. Check the code (e.g. BETA26) and that you’re in the same Stripe mode (test vs live) as the code.',
+          });
+        }
+        promos.data = [match];
       }
       discounts = [{ promotion_code: promos.data[0].id }];
     }
