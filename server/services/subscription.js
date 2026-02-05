@@ -22,10 +22,10 @@ async function getUserPlan(userId) {
   }
 
   const { plan, status, billing_interval } = result.rows[0];
-  
+
   // If canceled but still in period, treat as active for features
   const effectiveStatus = status === 'canceled' ? 'active' : status;
-  
+
   return { plan, status: effectiveStatus, billing_interval };
 }
 

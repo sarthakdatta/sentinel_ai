@@ -3,8 +3,9 @@ const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 const pool = require('../db/connection');
 const { authenticateToken } = require('../middleware/auth');
 const { getPlan, getStripePriceId } = require('../services/subscriptionPlans');
-
 const router = express.Router();
+
+const BETA_ACCESS_CODE = 'BETA26';
 
 /**
  * Get or create Stripe customer for user
@@ -43,7 +44,7 @@ async function getOrCreateCustomer(userId, email, name) {
  */
 router.post('/create-checkout-session', authenticateToken, async (req, res) => {
   try {
-    const { plan, interval = 'annual', coupon: couponCode } = req.body; // interval: 'monthly' or 'annual'
+    const { plan, interval = 'annual' } = req.body;
 
     // Validate plan
     const validPlans = ['basic', 'pro', 'agency'];
@@ -61,26 +62,6 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: `Plan ${plan} (${interval}) not configured. Please set STRIPE_${plan.toUpperCase()}_${interval.toUpperCase()}_PRICE_ID` });
     }
 
-    // Resolve optional coupon/promotion code (customer-facing code string)
-    // Look up by code; match is case-insensitive since Stripe stores the exact string you created.
-    let discounts;
-    if (couponCode && String(couponCode).trim()) {
-      const code = String(couponCode).trim();
-      let promos = await stripe.promotionCodes.list({ code, active: true });
-      if (promos.data.length === 0) {
-        // Fallback: list active codes and match case-insensitively (Stripe filter is exact match)
-        promos = await stripe.promotionCodes.list({ active: true, limit: 100 });
-        const match = promos.data.find((p) => p.code && p.code.toLowerCase() === code.toLowerCase());
-        if (!match) {
-          return res.status(400).json({
-            error: 'Invalid or expired coupon code. Check the code (e.g. BETA26) and that you’re in the same Stripe mode (test vs live) as the code.',
-          });
-        }
-        promos.data = [match];
-      }
-      discounts = [{ promotion_code: promos.data[0].id }];
-    }
-
     // Get user info
     const userResult = await pool.query('SELECT email, name FROM users WHERE id = $1', [req.user.id]);
     if (userResult.rows.length === 0) {
@@ -90,21 +71,19 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
     const { email, name } = userResult.rows[0];
     let customerId = await getOrCreateCustomer(req.user.id, email, name);
 
-    const sessionParams = {
-      customer: customerId,
-      payment_method_types: ['card'],
-      line_items: [{ price: priceId, quantity: 1 }],
-      mode: 'subscription',
-      success_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?success=true`,
-      cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?canceled=true`,
-      metadata: { userId: req.user.id, plan, interval },
-      subscription_data: {
+    const createSession = () =>
+      stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [{ price: priceId, quantity: 1 }],
+        mode: 'subscription',
+        success_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?success=true`,
+        cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?canceled=true`,
         metadata: { userId: req.user.id, plan, interval },
-      },
-      ...(discounts && { discounts }),
-    };
-
-    const createSession = () => stripe.checkout.sessions.create(sessionParams);
+        subscription_data: {
+          metadata: { userId: req.user.id, plan, interval },
+        },
+      });
 
     let session;
     try {
@@ -316,12 +295,12 @@ router.get('/subscription', authenticateToken, async (req, res) => {
     );
 
     if (result.rows.length === 0) {
-      return res.json({ 
-        subscription: { 
-          plan: 'free', 
+      return res.json({
+        subscription: {
+          plan: 'free',
           status: 'active',
           billing_interval: 'monthly',
-        } 
+        },
       });
     }
 
@@ -329,6 +308,37 @@ router.get('/subscription', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Get subscription error:', error);
     res.status(500).json({ error: 'Failed to get subscription' });
+  }
+});
+
+/**
+ * Redeem beta access code (grants free Pro). Remove this when beta ends.
+ */
+router.post('/redeem-beta-code', authenticateToken, async (req, res) => {
+  try {
+    const { code } = req.body;
+    if (!code || String(code).trim().toUpperCase() !== BETA_ACCESS_CODE) {
+      return res.status(400).json({ error: 'Invalid code' });
+    }
+
+    await pool.query(
+      `INSERT INTO subscriptions (user_id, plan, status, billing_interval)
+       VALUES ($1, 'pro', 'active', 'annual')
+       ON CONFLICT (user_id) DO UPDATE SET
+         plan = 'pro',
+         status = 'active',
+         billing_interval = 'annual',
+         stripe_subscription_id = NULL,
+         current_period_end = NULL,
+         canceled_at = NULL,
+         cancel_at_period_end = FALSE`,
+      [req.user.id]
+    );
+
+    res.json({ success: true, plan: 'pro' });
+  } catch (error) {
+    console.error('Redeem beta code error:', error);
+    res.status(500).json({ error: 'Failed to redeem code' });
   }
 });
 

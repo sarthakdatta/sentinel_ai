@@ -333,17 +333,20 @@ class ApiClient {
     return this.request('/api/stripe/plans');
   }
 
-  async createCheckoutSession(
-    plan: string,
-    interval: 'monthly' | 'annual' = 'annual',
-    coupon?: string
-  ): Promise<{
+  async createCheckoutSession(plan: string, interval: 'monthly' | 'annual' = 'annual'): Promise<{
     sessionId: string;
     url: string;
   }> {
     return this.request('/api/stripe/create-checkout-session', {
       method: 'POST',
-      body: JSON.stringify({ plan, interval, ...(coupon?.trim() && { coupon: coupon.trim() }) }),
+      body: JSON.stringify({ plan, interval }),
+    });
+  }
+
+  async redeemBetaCode(code: string): Promise<{ success: boolean; plan: string }> {
+    return this.request('/api/stripe/redeem-beta-code', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
     });
   }
 

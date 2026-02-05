@@ -69,6 +69,7 @@ STRIPE_AGENCY_MONTHLY_PRICE_ID=price_xxx
 STRIPE_AGENCY_ANNUAL_PRICE_ID=price_xxx
 ```
 
+
 ### Email (SMTP)
 
 **MS365 / Outlook (Recommended for sentinel-agency.com):**

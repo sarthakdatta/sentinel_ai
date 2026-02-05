@@ -58,8 +58,11 @@ function PlansContent() {
   const [subscription, setSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [billingInterval, setBillingInterval] = useState<'monthly' | 'annual'>('annual');
-  const [couponCode, setCouponCode] = useState('');
   const [processing, setProcessing] = useState<string | null>(null);
+  const [betaModal, setBetaModal] = useState<{ open: boolean; planId: string | null }>({ open: false, planId: null });
+  const [betaCode, setBetaCode] = useState('');
+  const [betaError, setBetaError] = useState('');
+  const [betaSubmitting, setBetaSubmitting] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -80,20 +83,55 @@ function PlansContent() {
     }
   };
 
-  const handleSubscribe = async (planId: string) => {
-    if (planId === 'enterprise') {
-      alert('Please contact us for Enterprise pricing: sentinelservice00@gmail.com');
+  const openBetaModal = (planId: string) => {
+    setBetaError('');
+    setBetaCode('');
+    setBetaModal({ open: true, planId });
+  };
+
+  const closeBetaModal = () => {
+    setBetaModal({ open: false, planId: null });
+    setBetaCode('');
+    setBetaError('');
+  };
+
+  const handleRedeemBetaCode = async () => {
+    if (!betaCode.trim()) {
+      setBetaError('Please enter the code');
       return;
     }
+    setBetaSubmitting(true);
+    setBetaError('');
+    try {
+      await api.redeemBetaCode(betaCode.trim());
+      router.push('/dashboard?success=true');
+    } catch (error: any) {
+      setBetaError(error.message || 'Invalid code');
+    } finally {
+      setBetaSubmitting(false);
+    }
+  };
 
+  const handlePayWithCard = async () => {
+    const planId = betaModal.planId;
+    closeBetaModal();
+    if (!planId || planId === 'enterprise') return;
     setProcessing(planId);
     try {
-      const result = await api.createCheckoutSession(planId, billingInterval, couponCode || undefined);
+      const result = await api.createCheckoutSession(planId, billingInterval);
       window.location.href = result.url;
     } catch (error: any) {
       alert(error.message || 'Failed to create checkout session');
       setProcessing(null);
     }
+  };
+
+  const handleSubscribe = (planId: string) => {
+    if (planId === 'enterprise') {
+      alert('Please contact us for Enterprise pricing: sentinelservice00@gmail.com');
+      return;
+    }
+    openBetaModal(planId);
   };
 
   const formatPrice = (price: number | null) => {
@@ -236,20 +274,6 @@ function PlansContent() {
             </button>
           </div>
 
-          {/* Coupon code */}
-          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
-            <label htmlFor="coupon" className="text-sm font-medium text-slate-600 whitespace-nowrap">
-              Have a coupon?
-            </label>
-            <input
-              id="coupon"
-              type="text"
-              placeholder="Enter coupon code"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value)}
-              className="w-full sm:w-48 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
-            />
-          </div>
         </div>
 
         {/* Plan Cards */}
@@ -522,6 +546,56 @@ function PlansContent() {
             </a>
           </div>
         </div>
+
+        {/* Beta access code modal */}
+        {betaModal.open && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={closeBetaModal}>
+            <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">Have a beta access code?</h3>
+              <p className="text-slate-600 text-sm mb-4">
+                Enter your code for free Pro access, or pay with card below.
+              </p>
+              <input
+                type="password"
+                placeholder="Enter code"
+                value={betaCode}
+                onChange={(e) => { setBetaCode(e.target.value); setBetaError(''); }}
+                onKeyDown={(e) => e.key === 'Enter' && handleRedeemBetaCode()}
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent mb-2"
+                autoFocus
+              />
+              {betaError && (
+                <p className="text-red-600 text-sm mb-3">{betaError}</p>
+              )}
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleRedeemBetaCode}
+                  disabled={betaSubmitting}
+                  className="w-full px-4 py-3 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-500 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {betaSubmitting ? <LoadingSpinner /> : null}
+                  Submit code
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePayWithCard}
+                  disabled={processing !== null}
+                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition-colors disabled:opacity-50"
+                >
+                  Pay with card
+                </button>
+                <button
+                  type="button"
+                  onClick={closeBetaModal}
+                  className="w-full py-2 text-sm text-slate-500 hover:text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
