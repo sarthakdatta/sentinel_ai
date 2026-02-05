@@ -43,7 +43,7 @@ async function getOrCreateCustomer(userId, email, name) {
  */
 router.post('/create-checkout-session', authenticateToken, async (req, res) => {
   try {
-    const { plan, interval = 'annual' } = req.body; // interval: 'monthly' or 'annual'
+    const { plan, interval = 'annual', coupon: couponCode } = req.body; // interval: 'monthly' or 'annual'
 
     // Validate plan
     const validPlans = ['basic', 'pro', 'agency'];
@@ -61,6 +61,17 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: `Plan ${plan} (${interval}) not configured. Please set STRIPE_${plan.toUpperCase()}_${interval.toUpperCase()}_PRICE_ID` });
     }
 
+    // Resolve optional coupon/promotion code (customer-facing code string)
+    let discounts;
+    if (couponCode && String(couponCode).trim()) {
+      const code = String(couponCode).trim();
+      const promos = await stripe.promotionCodes.list({ code, active: true });
+      if (promos.data.length === 0) {
+        return res.status(400).json({ error: 'Invalid or expired coupon code. Please check and try again.' });
+      }
+      discounts = [{ promotion_code: promos.data[0].id }];
+    }
+
     // Get user info
     const userResult = await pool.query('SELECT email, name FROM users WHERE id = $1', [req.user.id]);
     if (userResult.rows.length === 0) {
@@ -68,39 +79,53 @@ router.post('/create-checkout-session', authenticateToken, async (req, res) => {
     }
 
     const { email, name } = userResult.rows[0];
-    const customerId = await getOrCreateCustomer(req.user.id, email, name);
+    let customerId = await getOrCreateCustomer(req.user.id, email, name);
 
-    // Create checkout session (annual by default)
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams = {
       customer: customerId,
       payment_method_types: ['card'],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
+      line_items: [{ price: priceId, quantity: 1 }],
       mode: 'subscription',
       success_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?success=true`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?canceled=true`,
-      metadata: {
-        userId: req.user.id,
-        plan,
-        interval,
-      },
+      metadata: { userId: req.user.id, plan, interval },
       subscription_data: {
-        metadata: {
-          userId: req.user.id,
-          plan,
-          interval,
-        },
+        metadata: { userId: req.user.id, plan, interval },
       },
-    });
+      ...(discounts && { discounts }),
+    };
+
+    const createSession = () => stripe.checkout.sessions.create(sessionParams);
+
+    let session;
+    try {
+      session = await createSession();
+    } catch (sessionError) {
+      // Customer was created in the other Stripe mode (test vs live). Clear and retry once.
+      const msg = sessionError.message || '';
+      const isWrongModeCustomer =
+        sessionError.code === 'resource_missing' ||
+        (msg.includes('No such customer') && msg.includes('similar object exists'));
+
+      if (!isWrongModeCustomer) throw sessionError;
+
+      await pool.query(
+        'UPDATE subscriptions SET stripe_customer_id = NULL WHERE user_id = $1',
+        [req.user.id]
+      );
+      customerId = await getOrCreateCustomer(req.user.id, email, name);
+      session = await createSession();
+    }
 
     res.json({ sessionId: session.id, url: session.url });
   } catch (error) {
     console.error('Stripe checkout error:', error);
-    res.status(500).json({ error: 'Failed to create checkout session' });
+    const message = error.message || 'Failed to create checkout session';
+    const code = error.code || error.type;
+    res.status(500).json({
+      error: message,
+      ...(code && { code }),
+    });
   }
 });
 

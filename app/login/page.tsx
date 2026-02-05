@@ -26,6 +26,7 @@ export default function LoginPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showGoogleDisabled, setShowGoogleDisabled] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,8 +213,9 @@ export default function LoginPage() {
           </div>
           
           {/* Social Login */}
-          <a
-            href="/api/auth/google"
+          <button
+            type="button"
+            onClick={() => setShowGoogleDisabled(true)}
             className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -223,7 +225,31 @@ export default function LoginPage() {
               <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
             </svg>
             <span className="text-sm font-medium text-slate-700">Google</span>
-          </a>
+          </button>
+
+          {/* Google sign-in disabled popup */}
+          {showGoogleDisabled && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowGoogleDisabled(false)}>
+              <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center" onClick={(e) => e.stopPropagation()}>
+                <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
+                  <svg className="w-6 h-6 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                </div>
+                <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">Google sign-in temporarily unavailable</h3>
+                <p className="text-slate-600 text-sm mb-6">
+                  Google sign-ups don&apos;t work temporarily. Please sign in with your email and password instead.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowGoogleDisabled(false)}
+                  className="w-full px-4 py-3 rounded-xl bg-indigo-600 text-white font-medium hover:bg-indigo-500 transition-colors"
+                >
+                  Got it
+                </button>
+              </div>
+            </div>
+          )}
           
           <p className="mt-8 text-center text-xs text-slate-500">
             By signing in, you agree to our{' '}

@@ -58,6 +58,7 @@ function PlansContent() {
   const [subscription, setSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [billingInterval, setBillingInterval] = useState<'monthly' | 'annual'>('annual');
+  const [couponCode, setCouponCode] = useState('');
   const [processing, setProcessing] = useState<string | null>(null);
 
   useEffect(() => {
@@ -87,7 +88,7 @@ function PlansContent() {
 
     setProcessing(planId);
     try {
-      const result = await api.createCheckoutSession(planId, billingInterval);
+      const result = await api.createCheckoutSession(planId, billingInterval, couponCode || undefined);
       window.location.href = result.url;
     } catch (error: any) {
       alert(error.message || 'Failed to create checkout session');
@@ -233,6 +234,21 @@ function PlansContent() {
                 Save 17%
               </span>
             </button>
+          </div>
+
+          {/* Coupon code */}
+          <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
+            <label htmlFor="coupon" className="text-sm font-medium text-slate-600 whitespace-nowrap">
+              Have a coupon?
+            </label>
+            <input
+              id="coupon"
+              type="text"
+              placeholder="Enter coupon code"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              className="w-full sm:w-48 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+            />
           </div>
         </div>
 
