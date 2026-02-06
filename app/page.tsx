@@ -246,7 +246,7 @@ function HeroSection() {
                 </div>
                 <div className="flex-1 flex justify-center">
                   <div className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 text-sm font-mono">
-                    sentinel.ai/scan/results
+                    sentinel-agency.com/scan/results
                   </div>
                 </div>
               </div>
