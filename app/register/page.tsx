@@ -39,11 +39,16 @@ function RegisterForm() {
   const [loading, setLoading] = useState(false);
   const [showGoogleDisabled, setShowGoogleDisabled] = useState(false);
 
-  // Pre-fill email from URL params
+  // Pre-fill email and url from URL params
   useEffect(() => {
     const emailParam = searchParams.get('email');
+    const urlParam = searchParams.get('url');
     if (emailParam) {
       setFormData(prev => ({ ...prev, email: emailParam }));
+    }
+    // Store URL in sessionStorage to pass to onboarding
+    if (urlParam) {
+      sessionStorage.setItem('pendingScanUrl', urlParam);
     }
   }, [searchParams]);
 

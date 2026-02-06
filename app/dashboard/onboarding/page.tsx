@@ -230,6 +230,14 @@ export default function OnboardingPage() {
   useEffect(() => {
     loadUser();
     
+    // Check for pending scan URL from registration flow
+    const pendingUrl = sessionStorage.getItem('pendingScanUrl');
+    if (pendingUrl) {
+      setData(prev => ({ ...prev, websiteUrl: pendingUrl }));
+      // Clear it so it's not used again
+      sessionStorage.removeItem('pendingScanUrl');
+    }
+    
     // Cleanup intervals on unmount
     return () => {
       if (pollIntervalRef.current) {
@@ -745,7 +753,7 @@ export default function OnboardingPage() {
                 <label className="block text-sm font-medium text-slate-300 mb-2">Website URL</label>
                 <div className="flex gap-3">
                   <input
-                    type="url"
+                    type="text"
                     value={data.websiteUrl}
                     onChange={(e) => updateData('websiteUrl', e.target.value)}
                     onKeyDown={(e) => {
@@ -753,7 +761,7 @@ export default function OnboardingPage() {
                         handleScan();
                       }
                     }}
-                    placeholder="https://yourwebsite.com"
+                    placeholder="yourwebsite.com"
                     disabled={loading}
                     className="flex-1 px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none disabled:opacity-50"
                     autoFocus
@@ -931,17 +939,21 @@ export default function OnboardingPage() {
                     );
                   })()}
 
-                  {/* Fully Visible Issues (1-2) - BLURRED for Free */}
+                  {/* Sneak Peek: Show first 1-2 issues VISIBLE, rest locked */}
                   {(() => {
-                    const { visible } = getVisibleFindings();
+                    const { visible, titles } = getVisibleFindings();
                     if (visible.length === 0) return null;
                     
+                    // Show first 1 finding fully visible as a teaser
+                    const sneakPeek = visible.slice(0, 1);
+                    const lockedCount = visible.length - 1 + titles.length;
+                    
                     return (
-                      <div className="relative mb-6">
-                        {/* Blurred Content */}
-                        <div className="space-y-3 blur-md opacity-40 pointer-events-none">
-                          <h3 className="font-medium text-white">Detected Issues</h3>
-                          {visible.map((finding: any, idx: number) => (
+                      <div className="mb-6">
+                        {/* Visible Sneak Peek */}
+                        <h3 className="font-medium text-white mb-3">Sample Detected Issue</h3>
+                        <div className="space-y-3 mb-4">
+                          {sneakPeek.map((finding: any, idx: number) => (
                             <div key={idx} className="p-4 rounded-xl bg-white/5 border border-white/10">
                               <div className="flex items-start gap-3 mb-2">
                                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-medium ${
@@ -957,8 +969,11 @@ export default function OnboardingPage() {
                                     Applies to: {finding.law_name || 'Multiple regulations'}
                                   </div>
                                   {finding.remediation && (
-                                    <div className="text-sm text-slate-300">
-                                      <span className="font-medium">Fix:</span> {finding.remediation.split('\n')[0]}
+                                    <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 mt-2">
+                                      <div className="text-xs font-medium text-emerald-400 mb-1">💡 HOW TO FIX</div>
+                                      <div className="text-sm text-slate-300">
+                                        {finding.remediation.split('\n')[0]}
+                                      </div>
                                     </div>
                                   )}
                                 </div>
@@ -966,68 +981,38 @@ export default function OnboardingPage() {
                             </div>
                           ))}
                         </div>
-                        {/* Overlay with Lock - Better UI */}
-                        <div 
-                          onClick={() => handleUpgradeTrigger('view_issues')}
-                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-indigo-500/30 hover:border-indigo-500/50"
-                        >
-                          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-500/40 flex items-center justify-center mb-4">
-                            <LockIcon />
+                        
+                        {/* Locked Remaining Issues */}
+                        {lockedCount > 0 && (
+                          <div 
+                            onClick={() => handleUpgradeTrigger('view_issues')}
+                            className="p-4 rounded-xl bg-slate-800/80 border-2 border-indigo-500/30 cursor-pointer hover:border-indigo-500/50 transition"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center">
+                                  <LockIcon />
+                                </div>
+                                <div>
+                                  <p className="font-medium text-white">
+                                    +{lockedCount} More Issue{lockedCount > 1 ? 's' : ''} Found
+                                  </p>
+                                  <p className="text-sm text-slate-400">
+                                    Unlock to see all details and fixes
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/40">
+                                <span className="text-sm font-medium text-indigo-300">Upgrade</span>
+                                <ArrowRightIcon />
+                              </div>
+                            </div>
                           </div>
-                          <p className="text-lg font-semibold text-white mb-1">
-                            Unlock {visible.length} Detected Issue{visible.length > 1 ? 's' : ''}
-                          </p>
-                          <p className="text-sm text-slate-300 mb-3">
-                            See full details and remediation steps
-                          </p>
-                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/40">
-                            <span className="text-sm font-medium text-indigo-300">Upgrade to Pro</span>
-                            <ArrowRightIcon />
-                          </div>
-                        </div>
+                        )}
                       </div>
                     );
                   })()}
 
-                  {/* All Issues List (Titles Only) - Locked */}
-                  {(() => {
-                    const { titles } = getVisibleFindings();
-                    if (titles.length === 0) return null;
-                    
-                    return (
-                      <div className="relative mb-6">
-                        <div className="p-4 rounded-xl bg-white/5 border border-white/10 opacity-40 blur-md pointer-events-none">
-                          <h3 className="font-medium text-white mb-3">All Detected Issues</h3>
-                          <ul className="space-y-2">
-                            {titles.map((finding: any, idx: number) => (
-                              <li key={idx} className="text-sm text-slate-300 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                {finding.description || finding.finding_type}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                        <div 
-                          onClick={() => handleUpgradeTrigger('view_all_issues')}
-                          className="absolute inset-0 bg-slate-800/95 backdrop-blur-sm rounded-xl cursor-pointer flex flex-col items-center justify-center hover:bg-slate-800/98 transition z-10 border-2 border-indigo-500/30 hover:border-indigo-500/50"
-                        >
-                          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-2 border-indigo-500/40 flex items-center justify-center mb-4">
-                            <LockIcon />
-                          </div>
-                          <p className="text-lg font-semibold text-white mb-1">
-                            Unlock All {titles.length} Issues
-                          </p>
-                          <p className="text-sm text-slate-300 mb-3">
-                            View complete list with full details
-                          </p>
-                          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/20 border border-indigo-500/40">
-                            <span className="text-sm font-medium text-indigo-300">Upgrade to Pro</span>
-                            <ArrowRightIcon />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })()}
 
                   {/* Locked Features */}
                   <div 

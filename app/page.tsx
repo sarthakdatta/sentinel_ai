@@ -177,13 +177,16 @@ function HeroSection() {
                   </label>
                   <input
                     id="website-url"
-                    type="url"
-                    placeholder="https://yourwebsite.com"
+                    type="text"
+                    placeholder="yourwebsite.com"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-slate-900 placeholder:text-slate-400"
                     required
                   />
+                  <p className="mt-1.5 text-xs text-slate-500 text-left">
+                    Enter your website URL (with or without https://)
+                  </p>
                 </div>
                 
                 <div>

@@ -654,34 +654,57 @@ export default function ScanPage() {
             {/* Privacy Findings */}
             {report?.privacy_risk_indicators?.total > 0 && (
               isFreeUser ? (
-                <PaywallLock
-                  title={`Privacy Findings (${report.privacy_risk_indicators.total})`}
-                  description="View detailed privacy compliance issues"
-                >
-                  <div className="card p-8">
-                    <h2 className="font-display text-xl text-slate-900 mb-6">
-                      Privacy Risk Indicators
-                      <span className="ml-2 badge badge-warning">{report.privacy_risk_indicators.total}</span>
-                    </h2>
-                    <div className="space-y-4">
-                      {report.privacy_risk_indicators.findings.slice(0, 3).map((finding: Finding) => (
-                        <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
-                          <div className="flex items-start justify-between gap-4 mb-2">
-                            <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
-                            <span className={getSeverityBadge(finding.severity)}>
-                              {finding.severity}
-                            </span>
-                          </div>
-                          <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
-                          <div className="p-3 rounded-lg bg-white/50">
-                            <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
-                            <p className="text-sm text-slate-700">{finding.remediation}</p>
-                          </div>
+                <div className="card p-8">
+                  <h2 className="font-display text-xl text-slate-900 mb-6">
+                    Privacy Risk Indicators
+                    <span className="ml-2 badge badge-warning">{report.privacy_risk_indicators.total}</span>
+                  </h2>
+                  
+                  {/* Sneak Peek: Show first 1 finding fully visible */}
+                  <div className="space-y-4 mb-6">
+                    {report.privacy_risk_indicators.findings.slice(0, 1).map((finding: Finding) => (
+                      <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                        <div className="flex items-start justify-between gap-4 mb-2">
+                          <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                          <span className={getSeverityBadge(finding.severity)}>
+                            {finding.severity}
+                          </span>
                         </div>
-                      ))}
-                    </div>
+                        <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                        <div className="p-3 rounded-lg bg-white/50 border border-slate-200">
+                          <div className="text-xs font-medium text-emerald-600 mb-1">💡 HOW TO FIX</div>
+                          <p className="text-sm text-slate-700">{finding.remediation}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </PaywallLock>
+                  
+                  {/* Locked: Remaining findings */}
+                  {report.privacy_risk_indicators.findings.length > 1 && (
+                    <PaywallLock
+                      title={`${report.privacy_risk_indicators.findings.length - 1} More Privacy Issues`}
+                      description="Upgrade to see all privacy findings and remediation steps"
+                    >
+                      <div className="space-y-4">
+                        {report.privacy_risk_indicators.findings.slice(1, 4).map((finding: Finding) => (
+                          <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                            <div className="flex items-start justify-between gap-4 mb-2">
+                              <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                              <span className={getSeverityBadge(finding.severity)}>
+                                {finding.severity}
+                              </span>
+                            </div>
+                            <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                            <div className="p-3 rounded-lg bg-white/50">
+                              <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                              <p className="text-sm text-slate-700">{finding.remediation}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </PaywallLock>
+                  )}
+                </div>
               ) : (
                 <div className="card p-8">
                   <h2 className="font-display text-xl text-slate-900 mb-6">
@@ -698,8 +721,14 @@ export default function ScanPage() {
                           </span>
                         </div>
                         <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
-                        <div className="p-3 rounded-lg bg-white/50">
-                          <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                        {finding.page_url && (
+                          <p className="text-xs text-slate-500 mb-3">
+                            <span className="font-medium">Found on:</span>{' '}
+                            <span className="font-mono">{finding.page_url}</span>
+                          </p>
+                        )}
+                        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <div className="text-xs font-medium text-emerald-700 mb-1">💡 HOW TO FIX</div>
                           <p className="text-sm text-slate-700">{finding.remediation}</p>
                         </div>
                       </div>
@@ -712,34 +741,57 @@ export default function ScanPage() {
             {/* Accessibility Findings */}
             {report?.accessibility_risk_indicators?.total > 0 && (
               isFreeUser ? (
-                <PaywallLock
-                  title={`Accessibility Findings (${report.accessibility_risk_indicators.total})`}
-                  description="View detailed ADA/WCAG compliance issues"
-                >
-                  <div className="card p-8">
-                    <h2 className="font-display text-xl text-slate-900 mb-6">
-                      Accessibility Risk Indicators
-                      <span className="ml-2 badge badge-info">{report.accessibility_risk_indicators.total}</span>
-                    </h2>
-                    <div className="space-y-4">
-                      {report.accessibility_risk_indicators.findings.slice(0, 3).map((finding: Finding) => (
-                        <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
-                          <div className="flex items-start justify-between gap-4 mb-2">
-                            <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
-                            <span className={getSeverityBadge(finding.severity)}>
-                              {finding.severity}
-                            </span>
-                          </div>
-                          <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
-                          <div className="p-3 rounded-lg bg-white/50">
-                            <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
-                            <p className="text-sm text-slate-700">{finding.remediation}</p>
-                          </div>
+                <div className="card p-8">
+                  <h2 className="font-display text-xl text-slate-900 mb-6">
+                    Accessibility Risk Indicators
+                    <span className="ml-2 badge badge-info">{report.accessibility_risk_indicators.total}</span>
+                  </h2>
+                  
+                  {/* Sneak Peek: Show first 1-2 findings fully visible */}
+                  <div className="space-y-4 mb-6">
+                    {report.accessibility_risk_indicators.findings.slice(0, 2).map((finding: Finding) => (
+                      <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                        <div className="flex items-start justify-between gap-4 mb-2">
+                          <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                          <span className={getSeverityBadge(finding.severity)}>
+                            {finding.severity}
+                          </span>
                         </div>
-                      ))}
-                    </div>
+                        <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                        <div className="p-3 rounded-lg bg-white/50 border border-slate-200">
+                          <div className="text-xs font-medium text-emerald-600 mb-1">💡 HOW TO FIX</div>
+                          <p className="text-sm text-slate-700">{finding.remediation}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                </PaywallLock>
+                  
+                  {/* Locked: Remaining findings */}
+                  {report.accessibility_risk_indicators.findings.length > 2 && (
+                    <PaywallLock
+                      title={`${report.accessibility_risk_indicators.findings.length - 2} More Accessibility Issues`}
+                      description="Upgrade to see all ADA/WCAG findings and remediation steps"
+                    >
+                      <div className="space-y-4">
+                        {report.accessibility_risk_indicators.findings.slice(2, 5).map((finding: Finding) => (
+                          <div key={finding.id} className={`p-4 rounded-xl border-l-4 ${getSeverityStyles(finding.severity)}`}>
+                            <div className="flex items-start justify-between gap-4 mb-2">
+                              <h3 className="font-medium text-slate-900">{finding.requirement_description}</h3>
+                              <span className={getSeverityBadge(finding.severity)}>
+                                {finding.severity}
+                              </span>
+                            </div>
+                            <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
+                            <div className="p-3 rounded-lg bg-white/50">
+                              <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                              <p className="text-sm text-slate-700">{finding.remediation}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </PaywallLock>
+                  )}
+                </div>
               ) : (
                 <div className="card p-8">
                   <h2 className="font-display text-xl text-slate-900 mb-6">
@@ -756,8 +808,14 @@ export default function ScanPage() {
                           </span>
                         </div>
                         <p className="text-sm text-slate-600 mb-3">{finding.description}</p>
-                        <div className="p-3 rounded-lg bg-white/50">
-                          <div className="text-xs font-medium text-slate-500 mb-1">REMEDIATION</div>
+                        {finding.page_url && (
+                          <p className="text-xs text-slate-500 mb-3">
+                            <span className="font-medium">Found on:</span>{' '}
+                            <span className="font-mono">{finding.page_url}</span>
+                          </p>
+                        )}
+                        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <div className="text-xs font-medium text-emerald-700 mb-1">💡 HOW TO FIX</div>
                           <p className="text-sm text-slate-700">{finding.remediation}</p>
                         </div>
                       </div>

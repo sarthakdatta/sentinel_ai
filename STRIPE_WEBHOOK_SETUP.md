@@ -4,7 +4,7 @@ So subscription events (payment succeeded, canceled, etc.) sync to your app, add
 
 ## 1. Add endpoint in Stripe
 
-1. Open **[Stripe Dashboard → Developers → Webhooks](https://dashboard.stripe.com/webhooks)**.
+1. Open **[Stripe Dashboard → Developers → Webhooks](_https://dashboard.stripe.com/webhooks_)**.
 2. Click **Add endpoint**.
 3. **Endpoint URL** (use exactly):
    ```

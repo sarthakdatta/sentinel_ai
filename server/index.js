@@ -79,20 +79,20 @@ app.use(express.urlencoded({ extended: true }));
 // Rate limiting - Smart configuration by endpoint type
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'production' ? 10 : 100, // Stricter in production
+  max: process.env.NODE_ENV === 'production' ? 20 : 100, // Allow more login attempts
   skipSuccessfulRequests: true, // Only count failed login attempts
   message: { error: 'Too many login attempts. Please wait 15 minutes and try again.' }
 });
 
 const scanLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: process.env.NODE_ENV === 'production' ? 20 : 200, // 20 scans/hour in prod, 200 in dev
+  max: process.env.NODE_ENV === 'production' ? 50 : 200, // 50 scans/hour in prod
   message: { error: 'Scan limit reached. Please wait before creating more scans.' }
 });
 
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'production' ? 500 : 5000, // Generous for dashboard, reports
+  max: process.env.NODE_ENV === 'production' ? 2000 : 5000, // 4x more requests allowed
   message: { error: 'Too many requests. Please wait a moment and try again.' }
 });
 
