@@ -224,7 +224,10 @@ class ApiClient {
 
     if (response.status === 401) {
       this.clearToken();
-      if (typeof window !== 'undefined') {
+      // Don't redirect when the login request itself returned 401 (wrong credentials).
+      // Let the login page show the error instead of reloading and losing the message.
+      const isLoginRequest = endpoint.includes('/api/auth/login');
+      if (typeof window !== 'undefined' && !isLoginRequest) {
         window.location.href = '/login';
       }
       throw new Error('Unauthorized');
