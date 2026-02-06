@@ -595,7 +595,7 @@ function PricingSection() {
         'Lawsuit-risk score dashboard',
         'Estimated liability costs',
       ],
-      cta: 'Start Free Trial',
+      cta: 'Get Started',
       highlighted: false,
     },
     {
@@ -610,7 +610,7 @@ function PricingSection() {
         'Exportable legal reports',
         'Priority support',
       ],
-      cta: 'Start Free Trial',
+      cta: 'Get Started',
       highlighted: true,
     },
     {
@@ -625,7 +625,7 @@ function PricingSection() {
         'White-label client reports',
         'Team access & webhooks',
       ],
-      cta: 'Start Free Trial',
+      cta: 'Get Started',
       highlighted: false,
     },
   ];

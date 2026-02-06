@@ -226,6 +226,9 @@ export default function OnboardingPage() {
   const [showSlowScanModal, setShowSlowScanModal] = useState(false);
   const [isOldScan, setIsOldScan] = useState(false);
   const [planAnnual, setPlanAnnual] = useState(true);
+  const [betaCode, setBetaCode] = useState('');
+  const [betaCodeError, setBetaCodeError] = useState<string | null>(null);
+  const [betaRedeeming, setBetaRedeeming] = useState(false);
 
   useEffect(() => {
     loadUser();
@@ -1196,8 +1199,55 @@ export default function OnboardingPage() {
             <div className="space-y-6">
               <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/30 mb-6">
                 <p className="text-center text-indigo-200 text-sm">
-                  🎉 <strong>14-day free trial</strong> • No credit card required • Cancel anytime
+                  Beta testing period on-going
                 </p>
+              </div>
+
+              {/* Beta testing password */}
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-slate-400 text-sm mb-3">Have a beta testing password?</p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={betaCode}
+                    onChange={(e) => {
+                      setBetaCode(e.target.value);
+                      setBetaCodeError(null);
+                    }}
+                    placeholder="Enter code"
+                    className="flex-1 px-4 py-2.5 rounded-lg bg-white/5 border border-white/20 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const code = betaCode.trim();
+                      if (!code) {
+                        setBetaCodeError('Please enter the beta code');
+                        return;
+                      }
+                      setBetaRedeeming(true);
+                      setBetaCodeError(null);
+                      try {
+                        await api.redeemBetaCode(code);
+                        await saveOnboardingProgress();
+                        router.push('/dashboard?onboarding_complete=true');
+                        return;
+                      } catch (err: any) {
+                        setBetaCodeError(err.message || 'Invalid code');
+                      } finally {
+                        setBetaRedeeming(false);
+                      }
+                    }}
+                    disabled={betaRedeeming}
+                    className="px-4 py-2.5 rounded-lg bg-indigo-500 text-white font-medium hover:bg-indigo-600 disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {betaRedeeming ? <LoadingSpinner /> : null}
+                    Redeem
+                  </button>
+                </div>
+                {betaCodeError && (
+                  <p className="text-red-400 text-sm mt-2">{betaCodeError}</p>
+                )}
               </div>
               
               <p className="text-slate-300 text-center mb-4">
@@ -1252,7 +1302,7 @@ export default function OnboardingPage() {
                       'Lawsuit-risk score',
                       'Estimated liability costs',
                     ],
-                    cta: 'Start Free Trial',
+                    cta: 'Get Started',
                     highlighted: false,
                   },
                   {
@@ -1268,7 +1318,7 @@ export default function OnboardingPage() {
                       'Exportable legal reports',
                       'Priority support',
                     ],
-                    cta: 'Start Free Trial',
+                    cta: 'Get Started',
                     highlighted: true,
                   },
                   {
@@ -1284,7 +1334,7 @@ export default function OnboardingPage() {
                       'White-label client reports',
                       'Team access & webhooks',
                     ],
-                    cta: 'Start Free Trial',
+                    cta: 'Get Started',
                     highlighted: false,
                   },
                 ].map((plan) => (

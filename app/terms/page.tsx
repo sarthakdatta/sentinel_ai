@@ -174,9 +174,8 @@ export default function TermsOfServicePage() {
 
           <h3>6.4 Refunds</h3>
           <ul>
-            <li><strong>14-Day Guarantee:</strong> New subscribers may request a full refund within 14 days of initial purchase</li>
-            <li><strong>No Prorated Refunds:</strong> We do not provide prorated refunds for unused portions of subscription periods after the 14-day guarantee period</li>
-            <li><strong>Exceptions:</strong> Additional refunds may be granted at our sole discretion</li>
+            <li><strong>No Prorated Refunds:</strong> We do not provide prorated refunds for unused portions of subscription periods</li>
+            <li><strong>Exceptions:</strong> Refunds may be granted at our sole discretion</li>
           </ul>
 
           <h3>6.5 Taxes</h3>
