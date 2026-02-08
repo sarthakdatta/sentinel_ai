@@ -26,9 +26,12 @@ export default function SettingsPage() {
   const [canceling, setCanceling] = useState(false);
   const [resuming, setResuming] = useState(false);
   const [openingPortal, setOpeningPortal] = useState(false);
+  const [automatedScanReports, setAutomatedScanReports] = useState<boolean>(true);
+  const [savingPrefs, setSavingPrefs] = useState(false);
 
   useEffect(() => {
     loadSubscription();
+    loadPreferences();
   }, []);
 
   const loadSubscription = async () => {
@@ -39,6 +42,28 @@ export default function SettingsPage() {
       console.error('Failed to load subscription:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadPreferences = async () => {
+    try {
+      const data = await api.getPreferences();
+      setAutomatedScanReports(data.preferences.automated_scan_reports);
+    } catch {
+      // Default to true if endpoint missing or error
+    }
+  };
+
+  const handleToggleAutomatedReports = async (enabled: boolean) => {
+    setSavingPrefs(true);
+    setAutomatedScanReports(enabled);
+    try {
+      await api.updatePreferences({ automated_scan_reports: enabled });
+    } catch (error: any) {
+      setAutomatedScanReports(!enabled);
+      alert(error.message || 'Failed to update preference');
+    } finally {
+      setSavingPrefs(false);
     }
   };
 
@@ -237,6 +262,38 @@ export default function SettingsPage() {
                 </>
               )}
             </div>
+          </div>
+
+          {/* Email & automated scans */}
+          <div className="card p-8 mb-8">
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <h2 className="font-display text-xl text-slate-900 mb-1">Automated scans & email reports</h2>
+                <p className="text-slate-600 text-sm">Control whether we run automated scans and send report emails to you</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={automatedScanReports}
+                disabled={savingPrefs}
+                onClick={() => handleToggleAutomatedReports(!automatedScanReports)}
+                className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-sage-500 focus:ring-offset-2 disabled:opacity-50 ${
+                  automatedScanReports ? 'bg-sage-500' : 'bg-slate-200'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    automatedScanReports ? 'translate-x-5' : 'translate-x-1'
+                  }`}
+                />
+              </button>
+            </div>
+            <p className="text-slate-600 text-sm">
+              When enabled, we run scans on a schedule based on your plan and email you a report with a link to the full dashboard. When disabled, you won’t receive automated scans or scan report emails (manual scans and other emails are unchanged). You can change this anytime.
+            </p>
+            <p className="text-slate-500 text-xs mt-2">
+              {automatedScanReports ? 'Automated scans and email reports are on.' : 'Automated scans and email reports are off.'}
+            </p>
           </div>
 
           {/* Cancellation Warning */}

@@ -1,4 +1,18 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Disclaimer',
+  description:
+    'Important legal disclaimers about Sentinel. Sentinel is not a law firm and does not provide legal advice. Read our full disclaimer.',
+  alternates: { canonical: 'https://sentinel-agency.com/disclaimer' },
+  openGraph: {
+    title: 'Disclaimer | Sentinel',
+    description:
+      'Important legal disclaimers about Sentinel.',
+    url: 'https://sentinel-agency.com/disclaimer',
+  },
+};
 
 // Icons
 const ShieldIcon = () => (
@@ -51,12 +65,12 @@ export default function DisclaimerPage() {
                   SENTINEL IS NOT A LAW FIRM
                 </h2>
                 <p className="text-red-800 mb-4">
-                  Sentinel.ai provides automated compliance risk analysis for informational purposes only. 
+                  Sentinel provides automated compliance risk analysis for informational purposes only. 
                   <strong> We do not provide legal advice, legal services, or legal opinions of any kind.</strong>
                 </p>
                 <p className="text-red-800 font-medium">
                   Nothing on this website or within our Service creates an attorney-client relationship between 
-                  you and Sentinel.ai or any of its employees, contractors, or affiliates.
+                  you and Sentinel Agency or any of its employees, contractors, or affiliates.
                 </p>
               </div>
             </div>
@@ -65,7 +79,7 @@ export default function DisclaimerPage() {
           <h2>1. No Legal Advice</h2>
           <p>
             The information, content, reports, scan results, risk scores, findings, recommendations, and any other 
-            output provided by Sentinel.ai (collectively, "Information") is provided for <strong>general informational 
+            output provided by Sentinel (collectively, "Information") is provided for <strong>general informational 
             purposes only</strong>. This Information:
           </p>
           <ul>
@@ -85,7 +99,7 @@ export default function DisclaimerPage() {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 my-6 not-prose">
             <h3 className="font-semibold text-amber-900 mb-3">COMPLIANCE DISCLAIMER</h3>
             <p className="text-amber-800 text-sm mb-3">
-              <strong>Using Sentinel.ai does NOT guarantee compliance</strong> with any law, regulation, standard, 
+              <strong>Using Sentinel does NOT guarantee compliance</strong> with any law, regulation, standard, 
               or legal requirement, including but not limited to:
             </p>
             <ul className="text-amber-800 text-sm list-disc list-inside space-y-1 mb-3">
@@ -140,7 +154,7 @@ export default function DisclaimerPage() {
           <div className="bg-slate-100 border border-slate-200 rounded-xl p-6 my-6 not-prose">
             <h3 className="font-semibold text-slate-900 mb-3">LAWSUIT DISCLAIMER</h3>
             <p className="text-slate-700 text-sm mb-3">
-              <strong>Using Sentinel.ai does NOT protect you from lawsuits, regulatory actions, or legal liability.</strong>
+              <strong>Using Sentinel does NOT protect you from lawsuits, regulatory actions, or legal liability.</strong>
             </p>
             <p className="text-slate-700 text-sm mb-3">
               ADA accessibility lawsuits, GDPR enforcement actions, CCPA violations, and other legal claims may be 
@@ -204,7 +218,7 @@ export default function DisclaimerPage() {
           <div className="bg-sage-50 border border-sage-200 rounded-xl p-6 my-6 not-prose">
             <h3 className="font-semibold text-sage-900 mb-3">WE STRONGLY RECOMMEND</h3>
             <p className="text-sage-800 text-sm mb-3">
-              Before relying on any information from Sentinel.ai, you should:
+              Before relying on any information from Sentinel, you should:
             </p>
             <ol className="text-sage-800 text-sm list-decimal list-inside space-y-2">
               <li>
@@ -244,7 +258,7 @@ export default function DisclaimerPage() {
 
           <h2>10. No Certification</h2>
           <p>
-            Sentinel.ai does not:
+            Sentinel does not:
           </p>
           <ul>
             <li>Certify websites as compliant with any law or standard</li>
@@ -269,14 +283,14 @@ export default function DisclaimerPage() {
           </p>
           <ul>
             <li><strong>Email:</strong> <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a></li>
-            <li><strong>Address:</strong> Sentinel.ai, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
+            <li><strong>Address:</strong> Sentinel Agency, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
           </ul>
 
           {/* Final Summary Box */}
           <div className="bg-slate-900 text-white rounded-xl p-8 mt-10 not-prose">
             <h3 className="text-lg font-semibold mb-4">Summary</h3>
             <p className="text-slate-300 text-sm mb-4">
-              Sentinel.ai is a helpful tool for identifying potential compliance issues, but it is not a substitute 
+              Sentinel is a helpful tool for identifying potential compliance issues, but it is not a substitute 
               for professional legal advice. Our automated scans have limitations and cannot guarantee compliance 
               or prevent legal action.
             </p>

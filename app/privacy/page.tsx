@@ -1,4 +1,18 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Privacy Policy',
+  description:
+    'Learn how Sentinel collects, uses, and protects your data. Our privacy policy covers GDPR, CCPA, and other data protection requirements.',
+  alternates: { canonical: 'https://sentinel-agency.com/privacy' },
+  openGraph: {
+    title: 'Privacy Policy | Sentinel',
+    description:
+      'Learn how Sentinel collects, uses, and protects your data.',
+    url: 'https://sentinel-agency.com/privacy',
+  },
+};
 
 // Icons
 const ShieldIcon = () => (
@@ -37,7 +51,7 @@ export default function PrivacyPolicyPage() {
           {/* Important Notice Box */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 mb-8 not-prose">
             <p className="text-sm text-slate-600">
-              <strong className="text-slate-900">Important:</strong> This Privacy Policy describes how Sentinel.ai 
+              <strong className="text-slate-900">Important:</strong> This Privacy Policy describes how Sentinel 
               ("Sentinel," "we," "us," or "our") collects, uses, and shares information in connection with your 
               use of our website compliance scanning services. Please read this policy carefully. By using our 
               Service, you acknowledge that you have read and understood this Privacy Policy.
@@ -46,7 +60,7 @@ export default function PrivacyPolicyPage() {
 
           <h2>1. Introduction</h2>
           <p>
-            Sentinel.ai is a compliance-scanning Software-as-a-Service (SaaS) platform that helps businesses 
+            Sentinel is a compliance-scanning Software-as-a-Service (SaaS) platform that helps businesses 
             identify potential privacy, accessibility, and regulatory compliance risks on their websites. We are 
             committed to protecting the privacy and security of all information we collect. This Privacy Policy 
             explains our data practices and your rights regarding your personal information.
@@ -337,7 +351,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <ul>
             <li><strong>Email:</strong> <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a></li>
-            <li><strong>Address:</strong> Sentinel.ai, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
+            <li><strong>Address:</strong> Sentinel Agency, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
           </ul>
           <p>
             For EEA/UK residents: If you have concerns about our data processing that we have not satisfactorily 

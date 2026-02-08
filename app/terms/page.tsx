@@ -1,4 +1,18 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Terms of Service',
+  description:
+    'Read the Terms of Service for Sentinel, the automated lawsuit-risk scanner for SaaS websites.',
+  alternates: { canonical: 'https://sentinel-agency.com/terms' },
+  openGraph: {
+    title: 'Terms of Service | Sentinel',
+    description:
+      'Read the Terms of Service for Sentinel.',
+    url: 'https://sentinel-agency.com/terms',
+  },
+};
 
 // Icons
 const ShieldIcon = () => (
@@ -43,7 +57,7 @@ export default function TermsOfServicePage() {
               IMPORTANT LEGAL NOTICE – PLEASE READ CAREFULLY
             </h3>
             <p className="text-red-800 text-sm mb-3">
-              <strong>Sentinel.ai is NOT a law firm and does NOT provide legal advice.</strong> The Service provides 
+              <strong>Sentinel is NOT a law firm and does NOT provide legal advice.</strong> The Service provides 
               automated risk analysis and informational reports only. Our scans, reports, risk scores, and recommendations:
             </p>
             <ul className="text-red-800 text-sm list-disc list-inside space-y-1 mb-3">
@@ -62,8 +76,8 @@ export default function TermsOfServicePage() {
           <h2>1. Agreement to Terms</h2>
           <p>
             These Terms of Service ("Terms") constitute a legally binding agreement between you ("you," "your," 
-            or "User") and Sentinel.ai ("Sentinel," "we," "us," or "our") governing your access to and use of 
-            the Sentinel.ai website, platform, and compliance scanning services (collectively, the "Service").
+            or "User") and Sentinel Agency ("Sentinel," "we," "us," or "our") governing your access to and use of 
+            the Sentinel website, platform, and compliance scanning services (collectively, the "Service").
           </p>
           <p>
             <strong>By accessing or using the Service, you agree to be bound by these Terms.</strong> If you do 
@@ -74,7 +88,7 @@ export default function TermsOfServicePage() {
 
           <h2>2. Description of Service</h2>
           <p>
-            Sentinel.ai provides automated website scanning and analysis services that identify potential 
+            Sentinel provides automated website scanning and analysis services that identify potential 
             compliance risks related to privacy regulations, accessibility standards, and other legal requirements. 
             Our Service includes:
           </p>
@@ -91,7 +105,7 @@ export default function TermsOfServicePage() {
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-6 my-6 not-prose">
             <h3 className="font-semibold text-amber-900 mb-3">LEGAL DISCLAIMER</h3>
             <p className="text-amber-800 text-sm mb-3">
-              <strong>SENTINEL.AI IS NOT A LAW FIRM.</strong> The Service, including all scans, reports, risk 
+              <strong>SENTINEL IS NOT A LAW FIRM.</strong> The Service, including all scans, reports, risk 
               scores, findings, and recommendations, is provided for <strong>informational purposes only</strong> and 
               does not constitute legal advice, legal opinions, or legal services of any kind.
             </p>
@@ -204,7 +218,7 @@ export default function TermsOfServicePage() {
           <h3>8.1 Our Intellectual Property</h3>
           <p>
             The Service, including all software, algorithms, content, features, functionality, designs, and 
-            documentation, is owned by Sentinel.ai and is protected by copyright, trademark, patent, trade secret, 
+            documentation, is owned by Sentinel Agency and is protected by copyright, trademark, patent, trade secret, 
             and other intellectual property laws. You receive no ownership rights in the Service.
           </p>
 
@@ -229,18 +243,18 @@ export default function TermsOfServicePage() {
             </p>
             <ol className="text-red-800 text-sm list-decimal list-inside space-y-3">
               <li>
-                <strong>NO LIABILITY FOR INDIRECT DAMAGES:</strong> Sentinel.ai shall not be liable for any indirect, 
+                <strong>NO LIABILITY FOR INDIRECT DAMAGES:</strong> Sentinel Agency shall not be liable for any indirect, 
                 incidental, special, consequential, exemplary, or punitive damages, including but not limited to 
                 damages for loss of profits, goodwill, use, data, business opportunities, or other intangible losses, 
                 even if we have been advised of the possibility of such damages.
               </li>
               <li>
-                <strong>NO LIABILITY FOR LEGAL CONSEQUENCES:</strong> Sentinel.ai shall not be liable for any 
+                <strong>NO LIABILITY FOR LEGAL CONSEQUENCES:</strong> Sentinel Agency shall not be liable for any 
                 lawsuits, regulatory actions, fines, penalties, legal fees, settlements, judgments, or other legal 
                 consequences arising from your website's compliance status or your reliance on our Service.
               </li>
               <li>
-                <strong>NO LIABILITY FOR SCAN ACCURACY:</strong> Sentinel.ai does not guarantee that our scans 
+                <strong>NO LIABILITY FOR SCAN ACCURACY:</strong> Sentinel does not guarantee that our scans 
                 will identify all compliance issues or that identified issues are actual legal violations. We shall 
                 not be liable for any issues our scans fail to detect or for any false positives.
               </li>
@@ -276,7 +290,7 @@ export default function TermsOfServicePage() {
 
           <h2>11. Indemnification</h2>
           <p>
-            <strong>You agree to defend, indemnify, and hold harmless</strong> Sentinel.ai and its officers, directors, 
+            <strong>You agree to defend, indemnify, and hold harmless</strong> Sentinel Agency and its officers, directors, 
             employees, contractors, agents, licensors, suppliers, successors, and assigns from and against any and 
             all claims, damages, obligations, losses, liabilities, costs, and expenses (including reasonable 
             attorneys' fees) arising from:
@@ -371,7 +385,7 @@ export default function TermsOfServicePage() {
           <h2>15. General Provisions</h2>
           <ul>
             <li><strong>Entire Agreement:</strong> These Terms, together with our Privacy Policy and any other 
-            policies referenced herein, constitute the entire agreement between you and Sentinel.ai regarding 
+            policies referenced herein, constitute the entire agreement between you and Sentinel Agency regarding 
             the Service.</li>
             <li><strong>Severability:</strong> If any provision of these Terms is found unenforceable, the 
             remaining provisions will remain in full force and effect.</li>
@@ -389,7 +403,7 @@ export default function TermsOfServicePage() {
           <p>If you have questions about these Terms, please contact us:</p>
           <ul>
             <li><strong>Email:</strong> <a href="mailto:sentinelservice00@gmail.com" className="text-sage-600 hover:text-sage-700">sentinelservice00@gmail.com</a></li>
-            <li><strong>Address:</strong> Sentinel.ai, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
+            <li><strong>Address:</strong> Sentinel Agency, 123 Legal Street, Suite 100, Wilmington, DE 19801, USA</li>
           </ul>
 
           {/* Legal Review Notice */}

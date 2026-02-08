@@ -99,7 +99,7 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(recipientEmail),
-        subject: `Sentinel.ai Legal Risk Report - ${scan.domain}`,
+        subject: `Sentinel Legal Risk Report - ${scan.domain}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a1a2e;">Your Legal Risk Assessment Report</h2>
@@ -137,7 +137,7 @@ class EmailService {
             
             <p style="color: #666; font-size: 12px;">
               Best regards,<br>
-              The Sentinel.ai Team
+              The Sentinel Team
             </p>
           </div>
         `,
@@ -183,7 +183,7 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(user.email),
-        subject: `Sentinel.ai Alert: ${alert.title}`,
+        subject: `Sentinel Alert: ${alert.title}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a1a2e;">Security Alert</h2>
@@ -203,7 +203,7 @@ class EmailService {
             
             <p style="color: #666; font-size: 12px; margin-top: 40px;">
               Best regards,<br>
-              The Sentinel.ai Team
+              The Sentinel Team
             </p>
           </div>
         `,
@@ -239,12 +239,12 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(email),
-        subject: 'Reset Your Sentinel.ai Password',
+        subject: 'Reset Your Sentinel Password',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a1a2e;">Password Reset Request</h2>
             <p>Hello,</p>
-            <p>We received a request to reset your password for your Sentinel.ai account.</p>
+            <p>We received a request to reset your password for your Sentinel account.</p>
             
             <p style="margin: 30px 0;">
               <a href="${resetUrl}" 
@@ -263,7 +263,7 @@ class EmailService {
             
             <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
               Best regards,<br>
-              The Sentinel.ai Team
+              The Sentinel Team
             </p>
           </div>
         `,
@@ -291,10 +291,10 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(email),
-        subject: 'Welcome to Sentinel.ai - Get Started with Your First Scan',
+        subject: 'Welcome to Sentinel - Get Started with Your First Scan',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #1a1a2e;">Welcome to Sentinel.ai! 🛡️</h2>
+            <h2 style="color: #1a1a2e;">Welcome to Sentinel! 🛡️</h2>
             <p>Hello ${name || 'there'},</p>
             <p>Thank you for signing up! You're now ready to start monitoring your website's legal and accessibility compliance.</p>
             
@@ -327,7 +327,7 @@ class EmailService {
             
             <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
               Best regards,<br>
-              The Sentinel.ai Team
+              The Sentinel Team
             </p>
           </div>
         `,
@@ -355,12 +355,12 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(email),
-        subject: 'Verify Your Sentinel.ai Email Address',
+        subject: 'Verify Your Sentinel Email Address',
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #1a1a2e;">Verify Your Email Address</h2>
             <p>Hello,</p>
-            <p>Thank you for signing up for Sentinel.ai! Please verify your email address to complete your registration.</p>
+            <p>Thank you for signing up for Sentinel! Please verify your email address to complete your registration.</p>
             
             <p style="margin: 30px 0;">
               <a href="${verifyUrl}" 
@@ -378,7 +378,7 @@ class EmailService {
             
             <p style="color: #666; font-size: 12px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px;">
               Best regards,<br>
-              The Sentinel.ai Team
+              The Sentinel Team
             </p>
           </div>
         `,
@@ -444,13 +444,13 @@ class EmailService {
       const mailOptions = {
         from: DEFAULT_FROM,
         to: resolveTo(email),
-        subject: 'Welcome to Sentinel.ai — Your Account is Ready',
+        subject: 'Welcome to Sentinel — Your Account is Ready',
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
             
             <!-- Header -->
             <div style="background: linear-gradient(135deg, #1a1a2e 0%, #2d2d44 100%); padding: 32px; text-align: center;">
-              <h1 style="margin: 0; color: white; font-size: 28px; font-weight: 700;">🛡️ Sentinel.ai</h1>
+              <h1 style="margin: 0; color: white; font-size: 28px; font-weight: 700;">🛡️ Sentinel</h1>
               <p style="margin: 8px 0 0 0; color: #b0b0c0; font-size: 14px;">Legal Risk Intelligence</p>
             </div>
 
@@ -459,7 +459,7 @@ class EmailService {
               <h2 style="color: #1a1a2e; margin: 0 0 16px 0;">Welcome${name ? `, ${name}` : ''}!</h2>
               
               <p style="color: #333; line-height: 1.6; margin: 0 0 16px 0;">
-                Your Sentinel.ai account is now active. You're ready to start monitoring your website's 
+                Your Sentinel account is now active. You're ready to start monitoring your website's 
                 legal and accessibility compliance.
               </p>
 
@@ -523,7 +523,7 @@ class EmailService {
                 Questions? Reply to this email — we read every message.
               </p>
               <p style="margin: 0; color: #999; font-size: 12px;">
-                © ${new Date().getFullYear()} Sentinel.ai • 
+                © ${new Date().getFullYear()} Sentinel • 
                 <a href="${appUrl}/privacy" style="color: #4a7c59;">Privacy</a> • 
                 <a href="${appUrl}/terms" style="color: #4a7c59;">Terms</a>
               </p>
@@ -721,10 +721,10 @@ class EmailService {
             <!-- Footer -->
             <div style="background: #f8f9fa; padding: 24px 32px; text-align: center; border-top: 1px solid #e0e0e0;">
               <p style="margin: 0 0 8px 0; color: #666; font-size: 13px;">
-                This is a product notification from Sentinel.ai
+                This is a product notification from Sentinel
               </p>
               <p style="margin: 0; color: #999; font-size: 12px;">
-                © ${new Date().getFullYear()} Sentinel.ai • 
+                © ${new Date().getFullYear()} Sentinel • 
                 <a href="${appUrl}/dashboard/settings" style="color: #4a7c59;">Email preferences</a>
               </p>
             </div>
@@ -744,6 +744,317 @@ class EmailService {
       }
     } catch (error) {
       console.error('Send quota urgency email error:', error);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * Send a professional automated scan report email.
+   * Sent after an automated (scheduled) scan completes.
+   * Includes risk score, findings summary, previous scan comparison,
+   * quota usage, and a prominent link to the full dashboard.
+   */
+  async sendAutomatedScanReportEmail(scanId, userId) {
+    try {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+      // Get scan details with user, website, and subscription info
+      const scanResult = await pool.query(
+        `SELECT s.*, w.url, w.domain, w.id as website_id, u.email, u.name, sub.plan
+         FROM scans s
+         JOIN websites w ON s.website_id = w.id
+         JOIN users u ON s.user_id = u.id
+         LEFT JOIN subscriptions sub ON u.id = sub.user_id
+         WHERE s.id = $1 AND s.user_id = $2`,
+        [scanId, userId]
+      );
+
+      if (scanResult.rows.length === 0) return { success: false, error: 'Scan not found' };
+      const scan = scanResult.rows[0];
+      if (scan.status !== 'completed') return { success: false, error: 'Scan not completed' };
+
+      // Get findings summary by severity
+      const findingsResult = await pool.query(
+        `SELECT 
+           COUNT(*) as total,
+           COUNT(*) FILTER (WHERE severity = 'high') as high,
+           COUNT(*) FILTER (WHERE severity = 'medium') as medium,
+           COUNT(*) FILTER (WHERE severity = 'low') as low,
+           COUNT(*) FILTER (WHERE finding_type = 'privacy') as privacy_count,
+           COUNT(*) FILTER (WHERE finding_type = 'accessibility') as accessibility_count
+         FROM findings WHERE scan_id = $1`,
+        [scanId]
+      );
+      const findings = findingsResult.rows[0];
+
+      // Get previous scan for comparison
+      const prevScanResult = await pool.query(
+        `SELECT risk_score, risk_level, completed_at,
+                (SELECT COUNT(*) FROM findings WHERE scan_id = s.id) as total_findings
+         FROM scans s
+         WHERE s.website_id = $1 AND s.user_id = $2 AND s.status = 'completed'
+           AND s.id != $3
+         ORDER BY s.completed_at DESC
+         LIMIT 1`,
+        [scan.website_id, userId, scanId]
+      );
+      const prevScan = prevScanResult.rows[0] || null;
+
+      // Get quota usage
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      const quotaResult = await pool.query(
+        `SELECT COALESCE(SUM(scans_count), 0) as total
+         FROM scan_quotas
+         WHERE user_id = $1 AND year = $2 AND month = $3`,
+        [userId, year, month]
+      );
+      const scansUsed = parseInt(quotaResult.rows[0].total, 10);
+      const { getPlan } = require('./subscriptionPlans');
+      const planConfig = getPlan(scan.plan || 'free');
+      const scansLimit = planConfig.features.scansPerMonth;
+      const planName = planConfig.name;
+
+      // Pages scanned
+      let pagesScanned = 1;
+      if (scan.scan_data) {
+        try {
+          const scanData = typeof scan.scan_data === 'string' ? JSON.parse(scan.scan_data) : scan.scan_data;
+          if (scanData.pages && typeof scanData.pages === 'object') {
+            pagesScanned = Object.keys(scanData.pages).length;
+          }
+        } catch (e) { /* ignore parse errors */ }
+      }
+
+      // Applicable laws
+      let lawCount = 0;
+      if (scan.applicable_laws) {
+        try {
+          const laws = typeof scan.applicable_laws === 'string' ? JSON.parse(scan.applicable_laws) : scan.applicable_laws;
+          lawCount = Array.isArray(laws) ? laws.length : 0;
+        } catch (e) { /* ignore */ }
+      }
+
+      // Risk score colors
+      const riskColors = {
+        high: { bg: '#fef2f2', border: '#ef4444', text: '#dc2626', badge: '#ef4444' },
+        moderate: { bg: '#fffbeb', border: '#f59e0b', text: '#d97706', badge: '#f59e0b' },
+        low: { bg: '#f0fdf4', border: '#22c55e', text: '#16a34a', badge: '#22c55e' },
+      };
+      const rc = riskColors[scan.risk_level] || riskColors.moderate;
+
+      // Change indicator
+      let changeHtml = '';
+      if (prevScan) {
+        const diff = scan.risk_score - prevScan.risk_score;
+        const findingsDiff = parseInt(findings.total) - parseInt(prevScan.total_findings);
+        if (diff !== 0 || findingsDiff !== 0) {
+          const arrow = diff > 0 ? '↑' : diff < 0 ? '↓' : '→';
+          const changeColor = diff > 0 ? '#ef4444' : diff < 0 ? '#22c55e' : '#6b7280';
+          const changeLabel = diff > 0 ? 'increased' : diff < 0 ? 'improved' : 'unchanged';
+          changeHtml = `
+            <div style="text-align: center; margin: 8px 0 20px 0;">
+              <span style="color: ${changeColor}; font-size: 14px; font-weight: 600;">
+                ${arrow} ${Math.abs(diff)} pts ${changeLabel} from previous scan
+              </span>
+              <span style="color: #9ca3af; font-size: 13px; margin-left: 8px;">
+                (was ${prevScan.risk_score}/100)
+              </span>
+            </div>
+          `;
+        }
+      }
+
+      // Scan frequency label
+      const frequencyLabels = { 1: 'monthly', 2: 'bi-monthly', 4: 'weekly', 10: 'every 3 days' };
+      const freqLabel = frequencyLabels[scansLimit] || `${scansLimit}x/month`;
+
+      // Quota bar percentage
+      const quotaPct = scansLimit > 0 ? Math.min(100, Math.round((scansUsed / scansLimit) * 100)) : 0;
+
+      const reportUrl = `${appUrl}/scan/${scanId}`;
+      const dashboardUrl = `${appUrl}/dashboard`;
+      const scanDate = new Date(scan.completed_at).toLocaleDateString('en-US', {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+      });
+
+      const mailOptions = {
+        from: DEFAULT_FROM,
+        to: resolveTo(scan.email),
+        subject: `Sentinel Scan Report: ${scan.domain} — Risk Score ${scan.risk_score}/100`,
+        html: `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff;">
+            
+            <!-- Header -->
+            <div style="background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); padding: 32px 32px 24px 32px;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td>
+                    <h1 style="margin: 0; color: white; font-size: 22px; font-weight: 700;">🛡️ Sentinel</h1>
+                    <p style="margin: 4px 0 0 0; color: #94a3b8; font-size: 13px;">Automated Compliance Monitoring</p>
+                  </td>
+                  <td style="text-align: right;">
+                    <span style="background: rgba(255,255,255,0.15); color: #e2e8f0; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;">
+                      ${planName} Plan • ${freqLabel}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Risk Score Hero -->
+            <div style="padding: 32px; text-align: center; background: ${rc.bg}; border-bottom: 2px solid ${rc.border};">
+              <p style="margin: 0 0 4px 0; color: #6b7280; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">
+                Risk Score
+              </p>
+              <div style="display: inline-block; background: ${rc.badge}; color: white; width: 80px; height: 80px; line-height: 80px; border-radius: 50%; font-size: 32px; font-weight: 700; margin: 8px 0;">
+                ${scan.risk_score}
+              </div>
+              <p style="margin: 8px 0 0 0; color: ${rc.text}; font-size: 16px; font-weight: 600; text-transform: uppercase;">
+                ${scan.risk_level} Risk
+              </p>
+              ${changeHtml}
+            </div>
+
+            <!-- Body -->
+            <div style="padding: 32px;">
+              
+              <p style="color: #374151; line-height: 1.6; margin: 0 0 24px 0;">
+                Hi${scan.name ? ` ${scan.name}` : ''},<br><br>
+                Your scheduled compliance scan for <strong>${scan.domain}</strong> completed on ${scanDate}.
+                Here's a summary of what we found:
+              </p>
+
+              <!-- Stats Grid -->
+              <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 24px 0;">
+                <tr>
+                  <td style="width: 33%; padding: 16px; background: #f8fafc; border-radius: 8px 0 0 8px; text-align: center; border-right: 1px solid #e2e8f0;">
+                    <div style="font-size: 28px; font-weight: 700; color: #1a1a2e;">${findings.total}</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">Total Findings</div>
+                  </td>
+                  <td style="width: 33%; padding: 16px; background: #f8fafc; text-align: center; border-right: 1px solid #e2e8f0;">
+                    <div style="font-size: 28px; font-weight: 700; color: #1a1a2e;">${pagesScanned}</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">Pages Scanned</div>
+                  </td>
+                  <td style="width: 33%; padding: 16px; background: #f8fafc; border-radius: 0 8px 8px 0; text-align: center;">
+                    <div style="font-size: 28px; font-weight: 700; color: #1a1a2e;">${lawCount}</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">Laws Checked</div>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Findings Breakdown -->
+              <div style="background: #f8fafc; border-radius: 12px; padding: 20px; margin: 0 0 24px 0;">
+                <h3 style="margin: 0 0 16px 0; color: #1a1a2e; font-size: 15px;">Findings Breakdown</h3>
+                
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="padding: 8px 0;">
+                      <span style="display: inline-block; width: 10px; height: 10px; background: #ef4444; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                      <span style="color: #374151;">High Severity</span>
+                    </td>
+                    <td style="text-align: right; padding: 8px 0; font-weight: 600; color: ${parseInt(findings.high) > 0 ? '#ef4444' : '#9ca3af'};">${findings.high}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0;">
+                      <span style="display: inline-block; width: 10px; height: 10px; background: #f59e0b; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                      <span style="color: #374151;">Medium Severity</span>
+                    </td>
+                    <td style="text-align: right; padding: 8px 0; font-weight: 600; color: ${parseInt(findings.medium) > 0 ? '#f59e0b' : '#9ca3af'};">${findings.medium}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 8px 0;">
+                      <span style="display: inline-block; width: 10px; height: 10px; background: #3b82f6; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                      <span style="color: #374151;">Low Severity</span>
+                    </td>
+                    <td style="text-align: right; padding: 8px 0; font-weight: 600; color: ${parseInt(findings.low) > 0 ? '#3b82f6' : '#9ca3af'};">${findings.low}</td>
+                  </tr>
+                  <tr style="border-top: 1px solid #e2e8f0;">
+                    <td style="padding: 10px 0 4px 0;" colspan="2">&nbsp;</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 0;">
+                      <span style="color: #374151;">♿ Accessibility Issues</span>
+                    </td>
+                    <td style="text-align: right; padding: 4px 0; font-weight: 600; color: #374151;">${findings.accessibility_count}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 4px 0;">
+                      <span style="color: #374151;">🔒 Privacy Issues</span>
+                    </td>
+                    <td style="text-align: right; padding: 4px 0; font-weight: 600; color: #374151;">${findings.privacy_count}</td>
+                  </tr>
+                </table>
+              </div>
+
+              <!-- CTA Button -->
+              <div style="text-align: center; margin: 32px 0;">
+                <a href="${reportUrl}" 
+                   style="background: linear-gradient(135deg, #4a7c59 0%, #3d6b4a 100%); color: white; padding: 16px 40px; text-decoration: none; border-radius: 8px; display: inline-block; font-weight: 600; font-size: 16px; box-shadow: 0 2px 8px rgba(74, 124, 89, 0.3);">
+                  View Full Report →
+                </a>
+              </div>
+
+              <!-- Quota Usage -->
+              ${scansLimit > 0 ? `
+              <div style="background: #f0f9f4; border-radius: 8px; padding: 16px 20px; margin: 24px 0 0 0;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="color: #374151; font-size: 14px;">Monthly Scans Used</td>
+                    <td style="text-align: right; color: #1a1a2e; font-weight: 600; font-size: 14px;">${scansUsed} of ${scansLimit}</td>
+                  </tr>
+                </table>
+                <div style="background: #d1d5db; height: 6px; border-radius: 3px; margin-top: 10px; overflow: hidden;">
+                  <div style="background: #4a7c59; height: 100%; width: ${quotaPct}%; border-radius: 3px;"></div>
+                </div>
+                <p style="margin: 8px 0 0 0; color: #6b7280; font-size: 12px;">
+                  ${scansLimit - scansUsed} scan${scansLimit - scansUsed !== 1 ? 's' : ''} remaining this month
+                  • Next automated scan will run on schedule
+                </p>
+              </div>
+              ` : ''}
+
+            </div>
+
+            <!-- Footer -->
+            <div style="background: #f8fafc; padding: 24px 32px; border-top: 1px solid #e5e7eb;">
+              <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="color: #6b7280; font-size: 13px;">
+                    This is an automated scan from your ${planName} plan.
+                  </td>
+                  <td style="text-align: right;">
+                    <a href="${dashboardUrl}" style="color: #4a7c59; font-size: 13px; text-decoration: none;">Dashboard →</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin: 16px 0 0 0; color: #9ca3af; font-size: 11px; line-height: 1.5;">
+                This report provides automated risk indicators for informational purposes only and does not constitute legal advice. 
+                Consult with a licensed attorney for legal compliance guidance.
+              </p>
+              <p style="margin: 8px 0 0 0; color: #9ca3af; font-size: 11px;">
+                © ${new Date().getFullYear()} Sentinel • 
+                <a href="${appUrl}/privacy" style="color: #4a7c59;">Privacy</a> • 
+                <a href="${appUrl}/terms" style="color: #4a7c59;">Terms</a> • 
+                <a href="${appUrl}/dashboard/settings" style="color: #4a7c59;">Email Preferences</a>
+              </p>
+            </div>
+
+          </div>
+        `,
+      };
+
+      if (this.transporter) {
+        const info = await this.transporter.sendMail(mailOptions);
+        console.log(`📧 Automated scan report email sent: ${info.messageId} (${scan.domain})`);
+        return { success: true, messageId: info.messageId };
+      } else {
+        console.log(`📧 Automated scan report email would be sent to: ${scan.email} (${scan.domain})`);
+        return { success: true, messageId: 'logged-to-console' };
+      }
+    } catch (error) {
+      console.error('Send automated scan report email error:', error);
       return { success: false, error: error.message };
     }
   }

@@ -16,6 +16,7 @@ const subscriptionService = require('../services/subscription');
 const alertsService = require('../services/alerts');
 const riskTracking = require('../services/riskTracking');
 const emailEventService = require('../services/emailEventService');
+const emailService = require('../services/emailService');
 
 // Number of concurrent jobs this worker can process
 const CONCURRENCY = parseInt(process.env.SCAN_WORKER_CONCURRENCY || '2', 10);
@@ -216,6 +217,46 @@ scanQueue.process('scan', CONCURRENCY, async (job) => {
       domain || url,
       team_id
     );
+    
+    // Send scan report email for paid users (respect automated_scan_reports preference)
+    try {
+      const userSubResult = await pool.query(
+        `SELECT sub.plan, s.is_trial_scan, s.is_automated, u.email,
+                COALESCE(p.automated_scan_reports, TRUE) as automated_scan_reports
+         FROM scans s
+         JOIN users u ON s.user_id = u.id
+         LEFT JOIN subscriptions sub ON u.id = sub.user_id
+         LEFT JOIN user_email_preferences p ON u.id = p.user_id
+         WHERE s.id = $1`,
+        [scanId]
+      );
+      
+      if (userSubResult.rows.length > 0) {
+        const { plan: userPlan, is_trial_scan, is_automated, email: userEmail, automated_scan_reports } = userSubResult.rows[0];
+        const reportsEnabled = automated_scan_reports !== false;
+        
+        if (is_trial_scan) {
+          // Free trial scan — send anti-churn email
+          emailService.sendTrialScanEmail(scanId, user_id).catch(err => {
+            console.error(`Failed to send trial scan email for scan ${scanId}:`, err);
+          });
+        } else if (['basic', 'pro', 'agency', 'enterprise'].includes(userPlan) && reportsEnabled) {
+          if (is_automated) {
+            // Automated scan — send professional automated report email
+            emailService.sendAutomatedScanReportEmail(scanId, user_id).catch(err => {
+              console.error(`Failed to send automated scan report email for scan ${scanId}:`, err);
+            });
+          } else {
+            // Manual scan on paid plan — send standard report with PDF
+            emailService.sendReportEmail(scanId, user_id, userEmail).catch(err => {
+              console.error(`Failed to send scan report email for scan ${scanId}:`, err);
+            });
+          }
+        }
+      }
+    } catch (emailErr) {
+      console.error(`Failed to send report email for scan ${scanId}:`, emailErr);
+    }
     
     // Evaluate scan quota emails after each scan completion
     // This triggers urgency emails when user is running low on scans

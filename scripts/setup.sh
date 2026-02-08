@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🚀 Setting up Sentinel.ai..."
+echo "🚀 Setting up Sentinel..."
 
 # Check if .env exists
 if [ ! -f .env ]; then

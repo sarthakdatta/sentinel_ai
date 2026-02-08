@@ -1,6 +1,6 @@
 # Environment Variables Configuration
 
-This document describes all environment variables needed to run Sentinel.ai.
+This document describes all environment variables needed to run Sentinel.
 
 ## Quick Start
 
@@ -94,7 +94,7 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-EMAIL_FROM=Sentinel.ai <noreply@sentinel.ai>
+EMAIL_FROM=Sentinel Agency <noreply@yourdomain.com>
 ```
 
 **Other Providers (SendGrid, Postmark, etc.):**

@@ -93,6 +93,8 @@ interface OnboardingData {
   websiteUrl: string;
   agreedToTerms: boolean;
   agreedToPrivacy: boolean;
+  /** Enable automated scans and email reports per plan. Default true. */
+  automatedScanReports: boolean;
 }
 
 const INDUSTRIES = [
@@ -220,6 +222,7 @@ export default function OnboardingPage() {
     websiteUrl: '',
     agreedToTerms: false,
     agreedToPrivacy: false,
+    automatedScanReports: true,
   });
   const [scanTimedOut, setScanTimedOut] = useState(false);
   const [showFinishOnboardingModal, setShowFinishOnboardingModal] = useState(false);
@@ -259,6 +262,7 @@ export default function OnboardingPage() {
       setData(prev => ({
         ...prev,
         companyName: (userData as any).company || '',
+        automatedScanReports: (userData as any).automated_scan_reports !== false,
       }));
     } catch (error) {
       router.push('/login');
@@ -449,9 +453,19 @@ export default function OnboardingPage() {
     }
   };
 
+  const saveAutomatedScanPreference = async () => {
+    try {
+      await api.updatePreferences({ automated_scan_reports: data.automatedScanReports });
+    } catch (e) {
+      console.error('Failed to save email preference:', e);
+    }
+  };
+
   const nextStep = async () => {
     await saveOnboardingProgress();
-    
+    if (currentStep === 5) {
+      await saveAutomatedScanPreference();
+    }
     if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     } else {
@@ -1230,6 +1244,7 @@ export default function OnboardingPage() {
                       try {
                         await api.redeemBetaCode(code);
                         await saveOnboardingProgress();
+                        await saveAutomatedScanPreference();
                         router.push('/dashboard?onboarding_complete=true');
                         return;
                       } catch (err: any) {
@@ -1250,6 +1265,24 @@ export default function OnboardingPage() {
                 )}
               </div>
               
+              {/* Automated scans & email reports preference */}
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10 mb-6">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={data.automatedScanReports}
+                    onChange={(e) => updateData('automatedScanReports', e.target.checked)}
+                    className="mt-1 rounded border-white/30 bg-white/10 text-indigo-500 focus:ring-indigo-500"
+                  />
+                  <div>
+                    <span className="font-medium text-white block">Automated scans with email reports</span>
+                    <span className="text-sm text-slate-400">
+                      When enabled, we’ll run scans on a schedule for your plan and email you a report with a link to the full dashboard. You can change this anytime in Settings.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
               <p className="text-slate-300 text-center mb-4">
                 Choose your lawsuit protection plan. One avoided lawsuit pays for years of coverage.
               </p>
@@ -1380,6 +1413,7 @@ export default function OnboardingPage() {
                         setLoading(true);
                         setError(null);
                         try {
+                          await saveAutomatedScanPreference();
                           const result = await api.createCheckoutSession(plan.id, planAnnual ? 'annual' : 'monthly');
                           window.location.href = result.url;
                         } catch (err: any) {
@@ -1404,7 +1438,10 @@ export default function OnboardingPage() {
               <div className="pt-4 border-t border-white/10">
                 <button
                   type="button"
-                  onClick={() => router.push('/dashboard')}
+                  onClick={async () => {
+                    await saveAutomatedScanPreference();
+                    router.push('/dashboard');
+                  }}
                   className="w-full p-4 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-left transition-all group"
                 >
                   <div className="flex justify-between items-center">

@@ -1,0 +1,29 @@
+{
+  "name": "Sentinel — Lawsuit-Risk Scanner for SaaS Websites",
+  "short_name": "Sentinel",
+  "description": "Automated lawsuit-risk scanner for SaaS websites. Find ADA violations, GDPR privacy leaks, and regulatory gaps before lawyers do.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["business", "productivity", "utilities"]
+}

@@ -1,4 +1,18 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Cookie Policy',
+  description:
+    'Learn about the cookies used on sentinel-agency.com, including essential, analytics, and preference cookies.',
+  alternates: { canonical: 'https://sentinel-agency.com/cookies' },
+  openGraph: {
+    title: 'Cookie Policy | Sentinel',
+    description:
+      'Learn about the cookies used on sentinel-agency.com.',
+    url: 'https://sentinel-agency.com/cookies',
+  },
+};
 
 // Icons
 const ShieldIcon = () => (
@@ -43,7 +57,7 @@ export default function CookiePolicyPage() {
 
           <h2>2. How We Use Cookies</h2>
           <p>
-            Sentinel.ai uses cookies and similar technologies for various purposes:
+            Sentinel uses cookies and similar technologies for various purposes:
           </p>
 
           <h3>2.1 Essential Cookies</h3>
@@ -112,7 +126,7 @@ export default function CookiePolicyPage() {
           </p>
           <div className="bg-sage-50 border border-sage-200 rounded-xl p-6 my-6">
             <p className="text-sage-800 mb-0">
-              <strong>Note:</strong> As of our current version, Sentinel.ai does not use third-party 
+              <strong>Note:</strong> As of our current version, Sentinel does not use third-party 
               analytics services or tracking cookies. We prioritize your privacy and only collect data 
               necessary to provide our service.
             </p>

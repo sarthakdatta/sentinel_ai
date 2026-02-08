@@ -18,6 +18,7 @@ const alertsRoutes = require('./routes/alerts');
 const schedulesRoutes = require('./routes/schedules');
 const websitesRoutes = require('./routes/websites');
 const scheduler = require('./services/scheduler');
+const autoScheduler = require('./services/autoScheduler');
 const emailWorker = require('./workers/emailWorker');
 
 const app = express();
@@ -110,7 +111,7 @@ app.get('/health', (req, res) => {
 // Root route
 app.get('/', (req, res) => {
   res.json({ 
-    message: 'Sentinel.ai API',
+    message: 'Sentinel API',
     version: '1.0.0',
     endpoints: {
       health: '/health',
@@ -178,6 +179,12 @@ app.listen(PORT, () => {
   // Start the scan scheduler (only if enabled)
   if (process.env.ENABLE_SCHEDULER === 'true') {
     scheduler.startScheduler();
+  }
+  
+  // Start the auto-scheduler for automated plan-based scanning
+  // Runs daily to check which paid users are due for their next automated scan
+  if (process.env.ENABLE_AUTO_SCHEDULER !== 'false') {
+    autoScheduler.startAutoScheduler();
   }
   
   // Start the email scheduler (only if enabled)

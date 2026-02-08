@@ -137,7 +137,7 @@ router.get('/:scanId', authenticateToken, async (req, res) => {
         remediation: f.remediation,
       })),
       risk_summary: riskSummary,
-      disclaimer: 'Sentinel.ai provides automated risk indicators for informational purposes only and does not constitute legal advice or a guarantee of compliance.',
+      disclaimer: 'Sentinel provides automated risk indicators for informational purposes only and does not constitute legal advice or a guarantee of compliance.',
     };
 
     res.json({ report });

@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS scans (
   risk_level VARCHAR(20) DEFAULT 'low', -- low, moderate, high
   applicable_laws JSONB DEFAULT '[]',
   scan_data JSONB, -- Raw scan results
+  is_automated BOOLEAN DEFAULT FALSE, -- TRUE for auto-scheduled scans, FALSE for manual
   started_at TIMESTAMP,
   completed_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

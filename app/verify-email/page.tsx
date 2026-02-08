@@ -107,7 +107,7 @@ function VerifyEmailContent() {
               </div>
               <h1 className="font-display text-2xl text-slate-900 mb-3">Email Verified!</h1>
               <p className="text-slate-600 mb-6">
-                Your email has been successfully verified. You now have full access to your Sentinel.ai account.
+                Your email has been successfully verified. You now have full access to your Sentinel account.
               </p>
               <Link href="/dashboard" className="btn-primary w-full justify-center">
                 Go to Dashboard

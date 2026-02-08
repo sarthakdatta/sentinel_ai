@@ -851,7 +851,7 @@ export default function ScanPage() {
                 <div>
                   <p className="text-sm font-medium text-amber-900 mb-1">Important Legal Notice</p>
                   <p className="text-sm text-amber-800">
-                    {report?.disclaimer || 'These results are automated risk indicators for informational purposes only and do not constitute legal advice. Sentinel.ai is not a law firm. The absence of detected issues does not guarantee compliance, and identified risks may not constitute actual violations. Always consult with qualified legal counsel before making compliance decisions.'}
+                    {report?.disclaimer || 'These results are automated risk indicators for informational purposes only and do not constitute legal advice. Sentinel is not a law firm. The absence of detected issues does not guarantee compliance, and identified risks may not constitute actual violations. Always consult with qualified legal counsel before making compliance decisions.'}
                   </p>
                   <Link href="/disclaimer" className="text-sm text-amber-700 hover:text-amber-900 underline mt-2 inline-block">
                     Read full disclaimer →

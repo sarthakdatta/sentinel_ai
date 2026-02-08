@@ -3,6 +3,7 @@ const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 const pool = require('../db/connection');
 const { authenticateToken } = require('../middleware/auth');
 const { getPlan, getStripePriceId } = require('../services/subscriptionPlans');
+const { processAutomatedScans } = require('../services/autoScheduler');
 const router = express.Router();
 
 const BETA_ACCESS_CODE = 'BETA26';
@@ -172,6 +173,13 @@ router.post('/webhook', async (req, res) => {
           [userId, session.customer, subscription.id, plan, interval, subscription.current_period_end]
         );
 
+        // Trigger automated scan check for this new subscriber
+        // This ensures their first automated scan starts promptly
+        console.log(`🤖 New subscription: triggering auto-scan check for user ${userId} (plan: ${plan})`);
+        processAutomatedScans().catch(err => {
+          console.error('Auto-scan trigger after subscription failed:', err.message);
+        });
+
         break;
       }
 
@@ -334,6 +342,11 @@ router.post('/redeem-beta-code', authenticateToken, async (req, res) => {
          cancel_at_period_end = FALSE`,
       [req.user.id]
     );
+
+    // Trigger auto-scan check for the new Pro subscriber
+    processAutomatedScans().catch(err => {
+      console.error('Auto-scan trigger after beta redemption failed:', err.message);
+    });
 
     res.json({ success: true, plan: 'pro' });
   } catch (error) {

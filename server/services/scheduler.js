@@ -95,10 +95,10 @@ async function processScheduledScans() {
         // Get max pages for user's plan
         const maxPages = await subscriptionService.getMaxPages(schedule.user_id);
         
-        // Create the scan record
+        // Create the scan record (mark as automated since it's from a schedule)
         const scanResult = await client.query(
-          `INSERT INTO scans (website_id, user_id, status, started_at) 
-           VALUES ($1, $2, 'pending', CURRENT_TIMESTAMP) 
+          `INSERT INTO scans (website_id, user_id, status, started_at, is_automated) 
+           VALUES ($1, $2, 'pending', CURRENT_TIMESTAMP, TRUE) 
            RETURNING id`,
           [schedule.website_id, schedule.user_id]
         );

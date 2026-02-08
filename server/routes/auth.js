@@ -198,9 +198,11 @@ router.post('/login', validateLogin, async (req, res) => {
 router.get('/me', require('../middleware/auth').authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT u.id, u.email, u.name, u.company_location, s.plan, s.status
+      `SELECT u.id, u.email, u.name, u.company_location, s.plan, s.status,
+              COALESCE(p.automated_scan_reports, TRUE) as automated_scan_reports
        FROM users u
        LEFT JOIN subscriptions s ON u.id = s.user_id AND s.status = 'active'
+       LEFT JOIN user_email_preferences p ON u.id = p.user_id
        WHERE u.id = $1`,
       [req.user.id]
     );
@@ -209,10 +211,64 @@ router.get('/me', require('../middleware/auth').authenticateToken, async (req, r
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json({ user: result.rows[0] });
+    const row = result.rows[0];
+    const user = {
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      company_location: row.company_location,
+      plan: row.plan,
+      status: row.status,
+      automated_scan_reports: row.automated_scan_reports !== false,
+    };
+    res.json({ user });
   } catch (error) {
     console.error('Get user error:', error);
     res.status(500).json({ error: 'Failed to get user' });
+  }
+});
+
+// Get email/scan preferences (for settings page)
+router.get('/preferences', require('../middleware/auth').authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT COALESCE(automated_scan_reports, TRUE) as automated_scan_reports
+       FROM user_email_preferences WHERE user_id = $1`,
+      [req.user.id]
+    );
+    const prefs = result.rows[0] || { automated_scan_reports: true };
+    res.json({
+      preferences: {
+        automated_scan_reports: prefs.automated_scan_reports !== false,
+      },
+    });
+  } catch (error) {
+    console.error('Get preferences error:', error);
+    res.status(500).json({ error: 'Failed to get preferences' });
+  }
+});
+
+// Update email/scan preferences
+router.patch('/preferences', require('../middleware/auth').authenticateToken, async (req, res) => {
+  try {
+    const { automated_scan_reports } = req.body || {};
+    if (typeof automated_scan_reports !== 'boolean') {
+      return res.status(400).json({ error: 'automated_scan_reports must be a boolean' });
+    }
+    await pool.query(
+      `INSERT INTO user_email_preferences (user_id, automated_scan_reports, updated_at)
+       VALUES ($1, $2, CURRENT_TIMESTAMP)
+       ON CONFLICT (user_id)
+       DO UPDATE SET automated_scan_reports = $2, updated_at = CURRENT_TIMESTAMP`,
+      [req.user.id, automated_scan_reports]
+    );
+    res.json({
+      preferences: { automated_scan_reports },
+      message: 'Preferences updated',
+    });
+  } catch (error) {
+    console.error('Update preferences error:', error);
+    res.status(500).json({ error: 'Failed to update preferences' });
   }
 });
 

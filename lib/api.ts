@@ -29,6 +29,12 @@ export interface User {
   name?: string;
   company_location?: string;
   plan?: string;
+  /** If true, user receives automated scans and email reports per plan. Default true. */
+  automated_scan_reports?: boolean;
+}
+
+export interface EmailPreferences {
+  automated_scan_reports: boolean;
 }
 
 export interface Subscription {
@@ -304,6 +310,17 @@ class ApiClient {
   async getCurrentUser(): Promise<User> {
     const data = await this.request('/api/auth/me');
     return data.user;
+  }
+
+  async getPreferences(): Promise<{ preferences: EmailPreferences }> {
+    return this.request('/api/auth/preferences');
+  }
+
+  async updatePreferences(prefs: Partial<EmailPreferences>): Promise<{ preferences: EmailPreferences; message: string }> {
+    return this.request('/api/auth/preferences', {
+      method: 'PATCH',
+      body: JSON.stringify(prefs),
+    });
   }
 
   // Scans

@@ -1,6 +1,6 @@
 # PostgreSQL Database Setup Guide
 
-This guide will help you set up PostgreSQL for Sentinel.ai.
+This guide will help you set up PostgreSQL for Sentinel.
 
 ## Step 1: Install PostgreSQL
 

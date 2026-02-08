@@ -1,10 +1,10 @@
-# Sentinel.ai - MVP
+# Sentinel - MVP
 
 Automated Legal & Accessibility Risk Intelligence for Websites
 
 ## Overview
 
-Sentinel.ai scans websites and compares observable technical signals against applicable privacy and accessibility laws to surface potential legal risk indicators and remediation steps.
+Sentinel scans websites and compares observable technical signals against applicable privacy and accessibility laws to surface potential legal risk indicators and remediation steps.
 
 ## Tech Stack
 

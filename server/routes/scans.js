@@ -501,12 +501,14 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
 
     await client.query('COMMIT');
 
-    // Check if this is a trial scan and send email
+    // Check if this is a trial scan and send email (respect automated_scan_reports preference)
     const trialScanCheck = await pool.query(
-      `SELECT s.is_trial_scan, s.user_id, u.email, sub.plan 
+      `SELECT s.is_trial_scan, s.is_automated, s.user_id, u.email, sub.plan,
+              COALESCE(p.automated_scan_reports, TRUE) as automated_scan_reports
        FROM scans s
        JOIN users u ON s.user_id = u.id
        LEFT JOIN subscriptions sub ON u.id = sub.user_id
+       LEFT JOIN user_email_preferences p ON u.id = p.user_id
        WHERE s.id = $1`,
       [scanId]
     );
@@ -516,6 +518,8 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
       const userEmail = trialScanCheck.rows[0].email;
       const userPlan = trialScanCheck.rows[0].plan || 'free';
       const isTrialScan = trialScanCheck.rows[0].is_trial_scan;
+      const isAutomated = trialScanCheck.rows[0].is_automated;
+      const reportsEnabled = trialScanCheck.rows[0].automated_scan_reports !== false;
       
       if (isTrialScan) {
         // Update user state for trial scan
@@ -531,12 +535,17 @@ async function processScan(scanId, url, companyLocation, maxPages = 500) {
         emailService.sendTrialScanEmail(scanId, userId).catch(error => {
           console.error('Failed to send trial scan email:', error);
         });
-      } else if (['basic', 'pro', 'agency'].includes(userPlan)) {
-        // For paid plans, automatically send the full report with PDF
-        console.log(`📧 Sending scan report to ${userEmail} (plan: ${userPlan})`);
-        emailService.sendReportEmail(scanId, userId, userEmail).catch(error => {
-          console.error('Failed to send scan report email:', error);
-        });
+      } else if (['basic', 'pro', 'agency', 'enterprise'].includes(userPlan) && reportsEnabled) {
+        if (isAutomated) {
+          emailService.sendAutomatedScanReportEmail(scanId, userId).catch(error => {
+            console.error('Failed to send automated scan report email:', error);
+          });
+        } else {
+          console.log(`📧 Sending scan report to ${userEmail} (plan: ${userPlan})`);
+          emailService.sendReportEmail(scanId, userId, userEmail).catch(error => {
+            console.error('Failed to send scan report email:', error);
+          });
+        }
       }
     }
 
