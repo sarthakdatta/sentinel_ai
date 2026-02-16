@@ -771,7 +771,7 @@ function PricingSection() {
               <p className="font-semibold text-slate-900">Need Enterprise?</p>
               <p className="text-sm text-slate-500">Unlimited scans, custom frequency, API access</p>
             </div>
-            <a href="mailto:hello@sentinel-agency.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
+            <a href="mailto:support@sentienl-agency.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
               Contact Sales
             </a>
           </div>
@@ -868,7 +868,7 @@ function FAQSection() {
         <div className="mt-12 text-center">
           <p className="text-slate-600 mb-4">Need help evaluating your site?</p>
           <a
-            href="mailto:hello@sentinel-agency.com"
+            href="mailto:support@sentienl-agency.com"
             className="inline-flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-500 transition-colors"
           >
             Contact our team →
@@ -959,8 +959,8 @@ function Footer() {
             <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wide">Contact</h4>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href="mailto:hello@sentinel-agency.com" className="hover:text-white transition-colors">
-                  hello@sentinel-agency.com
+                <a href="mailto:support@sentienl-agency.com" className="hover:text-white transition-colors">
+                  support@sentienl-agency.com
                 </a>
               </li>
               <li>
