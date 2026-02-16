@@ -307,6 +307,13 @@ class ApiClient {
     return data;
   }
 
+  async joinWaitlist(payload: { email: string; website_url?: string; company_name?: string; name?: string }) {
+    return this.request('/api/waitlist', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async getCurrentUser(): Promise<User> {
     const data = await this.request('/api/auth/me');
     return data.user;

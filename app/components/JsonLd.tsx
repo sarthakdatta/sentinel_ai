@@ -31,7 +31,7 @@ export function WebsiteJsonLd() {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: 'https://sentinel-agency.com/register?url={search_term_string}',
+        urlTemplate: 'https://sentinel-agency.com/#waitlist',
       },
       'query-input': 'required name=search_term_string',
     },

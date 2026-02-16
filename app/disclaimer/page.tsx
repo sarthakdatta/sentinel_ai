@@ -42,7 +42,7 @@ export default function DisclaimerPage() {
             </Link>
             <div className="flex items-center gap-4">
               <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900">Sign In</Link>
-              <Link href="/register" className="btn-primary btn-sm">Get Started</Link>
+              <Link href="/#waitlist" className="btn-primary btn-sm">Join Waitlist</Link>
             </div>
           </div>
         </div>

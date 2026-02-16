@@ -17,6 +17,7 @@ const stripeRoutes = require('./routes/stripe');
 const alertsRoutes = require('./routes/alerts');
 const schedulesRoutes = require('./routes/schedules');
 const websitesRoutes = require('./routes/websites');
+const waitlistRoutes = require('./routes/waitlist');
 const scheduler = require('./services/scheduler');
 const autoScheduler = require('./services/autoScheduler');
 const emailWorker = require('./workers/emailWorker');
@@ -133,6 +134,7 @@ app.use('/api/schedules', schedulesRoutes);
 app.use('/api/websites', websitesRoutes);
 app.use('/api/teams', require('./routes/teams'));
 app.use('/api/webhooks', require('./routes/webhooks'));
+app.use('/api/waitlist', waitlistRoutes);
 
 // Sentry error handler (must be before custom error handler)
 if (process.env.SENTRY_DSN) {

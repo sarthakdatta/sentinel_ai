@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { api } from '@/lib/api';
 
 // Icons as components for cleaner code
 const CheckIcon = () => (
@@ -80,9 +81,9 @@ function Navigation() {
             <Link href="/login" className="hidden sm:inline-flex text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors px-4 py-2">
               Sign In
             </Link>
-            <Link href="/register" className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-500 transition-all shadow-sm hover:shadow-md">
-              Start Free Scan
-            </Link>
+            <a href="#waitlist" className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-500 transition-all shadow-sm hover:shadow-md">
+              Join Waitlist
+            </a>
           </div>
         </div>
       </div>
@@ -102,7 +103,7 @@ function DemoVideoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
         </div>
         <h3 className="font-display text-xl text-slate-900 mb-2">Demo video coming soon</h3>
         <p className="text-slate-600 text-sm mb-6">
-          We&apos;re working on a walkthrough. Check back later or start a free scan to explore.
+          We&apos;re working on a walkthrough. Join the waitlist to get early access as soon as spots open.
         </p>
         <button
           onClick={onClose}
@@ -119,22 +120,32 @@ function DemoVideoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => v
 function HeroSection() {
   const [url, setUrl] = useState('');
   const [email, setEmail] = useState('');
+  const [companyName, setCompanyName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [waitlistMessage, setWaitlistMessage] = useState('');
+  const [waitlistError, setWaitlistError] = useState('');
 
-  const handleFreeScan = async (e: React.FormEvent) => {
+  const handleWaitlistSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url || !email) return;
-    
-    // Simple validation
-    if (!email.includes('@')) {
-      alert('Please enter a valid email address');
-      return;
-    }
-    
+
     setLoading(true);
-    // Redirect to register with pre-filled data
-    const params = new URLSearchParams({ url, email });
-    window.location.href = `/register?${params.toString()}`;
+    setWaitlistError('');
+    setWaitlistMessage('');
+
+    try {
+      await api.joinWaitlist({
+        email,
+        website_url: url,
+        company_name: companyName,
+      });
+      setWaitlistMessage("You're on the list — we'll reach out as soon as pre-launch access opens.");
+      setCompanyName('');
+    } catch (err: any) {
+      setWaitlistError(err.message || 'Unable to join waitlist right now. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -167,9 +178,9 @@ function HeroSection() {
             Sentinel scans your public pages for accessibility and privacy risks, then gives your team clear, technical fix steps.
           </p>
           
-          {/* Scan Input Form - The Main CTA */}
-          <div className="max-w-2xl mx-auto mb-8 animate-fade-in-up animation-delay-200">
-            <form onSubmit={handleFreeScan} className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+          {/* Waitlist Form - The Main CTA */}
+          <div id="waitlist" className="max-w-2xl mx-auto mb-8 animate-fade-in-up animation-delay-200">
+            <form onSubmit={handleWaitlistSubmit} className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
               <div className="space-y-4">
                 <div>
                   <label htmlFor="website-url" className="block text-left text-sm font-medium text-slate-700 mb-2">
@@ -190,11 +201,11 @@ function HeroSection() {
                 </div>
                 
                 <div>
-                  <label htmlFor="email" className="block text-left text-sm font-medium text-slate-700 mb-2">
-                    Email Address
+                  <label htmlFor="waitlist-email" className="block text-left text-sm font-medium text-slate-700 mb-2">
+                    Work email
                   </label>
                   <input
-                    id="email"
+                    id="waitlist-email"
                     type="email"
                     placeholder="you@company.com"
                     value={email}
@@ -204,13 +215,30 @@ function HeroSection() {
                   />
                 </div>
                 
+                <div>
+                  <label htmlFor="company-name" className="block text-left text-sm font-medium text-slate-700 mb-2">
+                    Company name <span className="text-slate-400">(optional)</span>
+                  </label>
+                  <input
+                    id="company-name"
+                    type="text"
+                    placeholder="Acme Inc"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    className="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-slate-900 placeholder:text-slate-400"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   disabled={loading}
                   className="w-full px-8 py-4 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-500 active:bg-indigo-700 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed text-lg"
                 >
-                  {loading ? 'Starting...' : 'Start Free Scan →'}
+                  {loading ? 'Joining…' : 'Join Waitlist →'}
                 </button>
+
+                {waitlistMessage && <p className="text-sm text-emerald-700 text-left">{waitlistMessage}</p>}
+                {waitlistError && <p className="text-sm text-red-600 text-left">{waitlistError}</p>}
               </div>
             </form>
           </div>
@@ -219,11 +247,11 @@ function HeroSection() {
           <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-slate-500 animate-fade-in-up animation-delay-300">
             <span className="flex items-center gap-2">
               <CheckIcon />
-              <span className="font-medium">Free risk scan</span>
+              <span className="font-medium">Pre-launch waitlist</span>
             </span>
             <span className="flex items-center gap-2">
               <CheckIcon />
-              <span className="font-medium">Results in 2 minutes</span>
+              <span className="font-medium">Priority onboarding</span>
             </span>
             <span className="flex items-center gap-2">
               <CheckIcon />
@@ -501,11 +529,11 @@ function HowItWorksSection() {
         </div>
         
         <div className="text-center mt-16">
-          <Link href="/register" className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-500 transition-all shadow-lg hover:shadow-xl">
-            Scan Your Site Now
+          <Link href="#waitlist" className="inline-flex items-center gap-2 px-8 py-4 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-500 transition-all shadow-lg hover:shadow-xl">
+            Join the Waitlist
             <ArrowRightIcon />
           </Link>
-          <p className="mt-4 text-sm text-slate-500">Free scan • Results in 2 minutes • Built for SaaS</p>
+          <p className="mt-4 text-sm text-slate-500">Pre-launch access • Waitlist open • Built for SaaS</p>
         </div>
       </div>
     </section>
@@ -726,7 +754,7 @@ function PricingSection() {
                 </ul>
                 
                 <Link
-                  href="/register"
+                  href="#waitlist"
                   className={`block w-full text-center py-3.5 rounded-xl font-semibold transition-all ${
                     plan.highlighted
                       ? 'bg-white text-indigo-600 hover:bg-indigo-50 shadow-lg'
@@ -753,10 +781,10 @@ function PricingSection() {
               Run a one-time scan and get a practical list of what to fix first.
             </p>
             <Link
-              href="/register"
+              href="#waitlist"
               className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-500 transition-all shadow-lg"
             >
-              Scan My Site for Free →
+              Join Waitlist →
             </Link>
           </div>
         </div>
@@ -771,7 +799,7 @@ function PricingSection() {
               <p className="font-semibold text-slate-900">Need Enterprise?</p>
               <p className="text-sm text-slate-500">Unlimited scans, custom frequency, API access</p>
             </div>
-            <a href="mailto:support@sentienl-agency.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
+            <a href="mailto:support@sentinel-agency.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
               Contact Sales
             </a>
           </div>
@@ -868,7 +896,7 @@ function FAQSection() {
         <div className="mt-12 text-center">
           <p className="text-slate-600 mb-4">Need help evaluating your site?</p>
           <a
-            href="mailto:support@sentienl-agency.com"
+            href="mailto:support@sentinel-agency.com"
             className="inline-flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-500 transition-colors"
           >
             Contact our team →
@@ -899,10 +927,10 @@ function FinalCTASection() {
           Ship safer releases with less compliance guesswork
         </h2>
         <p className="text-xl text-indigo-100 mb-10 max-w-2xl mx-auto leading-relaxed">
-          Run a free scan and get a prioritized remediation plan in minutes.
+          Join the waitlist to get a prioritized remediation plan as soon as pre-launch access opens.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link href="/register" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-600 font-semibold rounded-xl hover:bg-indigo-50 transition-all shadow-xl hover:shadow-2xl">
+          <Link href="#waitlist" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-600 font-semibold rounded-xl hover:bg-indigo-50 transition-all shadow-xl hover:shadow-2xl">
             Run Free Risk Scan
             <ArrowRightIcon />
           </Link>
@@ -910,7 +938,7 @@ function FinalCTASection() {
             Sign In
           </Link>
         </div>
-        <p className="mt-6 text-sm text-indigo-200">Free scan • 2 minute results • Built for SaaS</p>
+        <p className="mt-6 text-sm text-indigo-200">Pre-launch waitlist • Early access invites • Built for SaaS</p>
       </div>
     </section>
   );
@@ -941,7 +969,7 @@ function Footer() {
               <li><a href="#pricing" className="hover:text-white transition-colors">Pricing</a></li>
               <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
               <li><Link href="/login" className="hover:text-white transition-colors">Sign In</Link></li>
-              <li><Link href="/register" className="hover:text-white transition-colors">Start Free Scan</Link></li>
+              <li><Link href="#waitlist" className="hover:text-white transition-colors">Join Waitlist</Link></li>
             </ul>
           </div>
           
@@ -959,8 +987,8 @@ function Footer() {
             <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wide">Contact</h4>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href="mailto:support@sentienl-agency.com" className="hover:text-white transition-colors">
-                  support@sentienl-agency.com
+                <a href="mailto:support@sentinel-agency.com" className="hover:text-white transition-colors">
+                  support@sentinel-agency.com
                 </a>
               </li>
               <li>
