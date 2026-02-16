@@ -11,6 +11,19 @@ const { validateRegister, validateLogin, validateForgotPassword, validateResetPa
 
 const router = express.Router();
 
+const isPrelaunchMode = () => process.env.PRELAUNCH_MODE !== 'false';
+
+async function isBetaTester(email) {
+  if (!email) return false;
+  try {
+    const result = await pool.query('SELECT email FROM beta_testers WHERE email = $1', [email.toLowerCase()]);
+    return result.rows.length > 0;
+  } catch (error) {
+    console.error('Beta tester lookup failed:', error);
+    return false;
+  }
+}
+
 // Configure Google OAuth strategy (only if credentials are configured)
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   passport.use(new GoogleStrategy({
@@ -35,6 +48,10 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
           );
         }
         return done(null, user);
+      }
+
+      if (isPrelaunchMode() && !(await isBetaTester(profile.emails[0].value))) {
+        return done(null, false, { message: 'Registration is invite-only during pre-launch.' });
       }
 
       // Create new user
@@ -89,6 +106,13 @@ passport.deserializeUser(async (id, done) => {
 router.post('/register', validateRegister, async (req, res) => {
   try {
     const { email, password, name, company_location } = req.body;
+
+    if (isPrelaunchMode() && !(await isBetaTester(email))) {
+      return res.status(403).json({
+        error: 'Registration is currently invite-only during pre-launch. Please join the waitlist.',
+        code: 'PRELAUNCH_INVITE_ONLY',
+      });
+    }
 
     // Check if user exists
     const existingUser = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
@@ -287,11 +311,16 @@ router.get('/google/callback', (req, res, next) => {
   passport.authenticate('google', { session: false })(req, res, next);
 }, async (req, res) => {
   try {
+    const frontendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    if (!req.user) {
+      return res.redirect(`${frontendUrl}/?waitlist=1`);
+    }
+
     const user = req.user;
     const token = generateToken(user.id);
     
     // Redirect to frontend with token
-    const frontendUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
     res.redirect(`${frontendUrl}/dashboard?token=${token}`);
   } catch (error) {
     console.error('Google OAuth callback error:', error);

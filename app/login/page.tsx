@@ -138,8 +138,8 @@ export default function LoginPage() {
           <div className="mb-8">
             <h2 className="font-display text-3xl text-slate-900 mb-2">Sign in</h2>
             <p className="text-slate-600">
-              Don't have an account?{' '}
-              <Link href="/register" className="text-indigo-600 hover:text-indigo-700 font-medium">Create one free</Link>
+              Need access?{' '}
+              <Link href="/#waitlist" className="text-indigo-600 hover:text-indigo-700 font-medium">Join the waitlist</Link>
             </p>
           </div>
           
