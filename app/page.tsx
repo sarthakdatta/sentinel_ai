@@ -152,19 +152,19 @@ function HeroSection() {
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-50 border border-red-200 mb-8 animate-fade-in">
             <span className="flex items-center gap-2">
               <span className="text-red-600 font-bold">⚠️</span>
-              <span className="text-sm font-semibold text-red-700">$50k+ in lawsuit risks found on average per SaaS site</span>
+              <span className="text-sm font-semibold text-red-700">Automated ADA + privacy risk checks for SaaS websites</span>
             </span>
           </div>
           
           {/* Headline */}
           <h1 className="font-display text-5xl sm:text-6xl md:text-7xl text-slate-900 mb-6 animate-fade-in-up text-balance leading-tight">
-            Find lawsuit risks on your SaaS website
-            <span className="block text-indigo-600">before lawyers do</span>
+            Catch compliance risks on your SaaS website
+            <span className="block text-indigo-600">before they become expensive problems</span>
           </h1>
           
           {/* Subheadline */}
           <p className="text-xl text-slate-600 max-w-2xl mx-auto mb-10 animate-fade-in-up animation-delay-100 leading-relaxed">
-            Automated lawsuit-risk scanner for SaaS companies. Find ADA violations, privacy leaks, and regulatory gaps that could cost you $50k-$500k in legal fees.
+            Sentinel scans your public pages for accessibility and privacy risks, then gives your team clear, technical fix steps.
           </p>
           
           {/* Scan Input Form - The Main CTA */}
@@ -219,7 +219,7 @@ function HeroSection() {
           <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-slate-500 animate-fade-in-up animation-delay-300">
             <span className="flex items-center gap-2">
               <CheckIcon />
-              <span className="font-medium">Free lawsuit-risk scan</span>
+              <span className="font-medium">Free risk scan</span>
             </span>
             <span className="flex items-center gap-2">
               <CheckIcon />
@@ -227,7 +227,7 @@ function HeroSection() {
             </span>
             <span className="flex items-center gap-2">
               <CheckIcon />
-              <span className="font-medium">Built for SaaS companies</span>
+              <span className="font-medium">Built for SaaS teams</span>
             </span>
           </div>
         </div>
@@ -246,7 +246,7 @@ function HeroSection() {
                 </div>
                 <div className="flex-1 flex justify-center">
                   <div className="px-4 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 text-sm font-mono">
-                    sentinel-agency.com/scan/results
+                    sentinel-agency.com/dashboard
                   </div>
                 </div>
               </div>
@@ -257,12 +257,12 @@ function HeroSection() {
                 <div className="bg-gradient-to-br from-red-50 to-orange-50 rounded-2xl p-6 mb-6 border border-red-200">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <h3 className="text-sm font-semibold text-red-900 uppercase tracking-wide mb-1">Lawsuit Risk Score</h3>
+                      <h3 className="text-sm font-semibold text-red-900 uppercase tracking-wide mb-1">Risk Score</h3>
                       <div className="flex items-baseline gap-3">
                         <span className="text-5xl font-bold text-red-600">68</span>
                         <span className="text-lg font-medium text-red-700">/ 100</span>
                       </div>
-                      <p className="text-sm text-red-700 mt-2 font-medium">~$150k potential liability</p>
+                      <p className="text-sm text-red-700 mt-2 font-medium">Prioritized by severity and impact</p>
                     </div>
                     <div className="w-24 h-24 rounded-full bg-gradient-to-br from-red-500 to-orange-500 flex items-center justify-center shadow-lg">
                       <span className="text-3xl">⚠️</span>
@@ -285,7 +285,7 @@ function HeroSection() {
                         <div className="text-2xl font-bold text-slate-900">12</div>
                       </div>
                     </div>
-                    <div className="text-xs text-red-600 font-semibold">~$60k risk</div>
+                    <div className="text-xs text-red-600 font-semibold">High priority</div>
                   </div>
                   
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -298,7 +298,7 @@ function HeroSection() {
                         <div className="text-2xl font-bold text-slate-900">8</div>
                       </div>
                     </div>
-                    <div className="text-xs text-red-600 font-semibold">~$45k risk</div>
+                    <div className="text-xs text-red-600 font-semibold">Medium priority</div>
                   </div>
                   
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -311,7 +311,7 @@ function HeroSection() {
                         <div className="text-2xl font-bold text-slate-900">15</div>
                       </div>
                     </div>
-                    <div className="text-xs text-red-600 font-semibold">~$45k risk</div>
+                    <div className="text-xs text-red-600 font-semibold">Medium priority</div>
                   </div>
                 </div>
                 
@@ -333,9 +333,9 @@ function HeroSection() {
                   </div>
                   <div className="absolute inset-0 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-xl">
                     <div className="text-center">
-                      <div className="text-lg font-semibold text-slate-900 mb-2">🔒 See All Lawsuit Risks</div>
+                      <div className="text-lg font-semibold text-slate-900 mb-2">🔒 Unlock Full Report</div>
                       <button className="px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-500 transition-colors shadow-lg">
-                        View Full Risk Report →
+                        Create free account →
                       </button>
                     </div>
                   </div>
@@ -355,9 +355,9 @@ function HeroSection() {
 // Logos/Trust Section
 function LogosSection() {
   const stats = [
-    { value: '$150k', label: 'Avg. lawsuit risk found' },
-    { value: '2 min', label: 'To scan your site' },
-    { value: '35+', label: 'Lawsuit risks checked' },
+    { value: '40+', label: 'Risk signals checked' },
+    { value: '2–5 min', label: 'Average scan time' },
+    { value: 'Step-by-step', label: 'Fix guidance included' },
   ];
 
   return (
@@ -389,18 +389,18 @@ function FeaturesSection() {
     },
     {
       icon: <LawIcon />,
-      title: 'Legal Cost Transparency',
-      description: 'Every risk shows potential lawsuit costs—from $5k nuisance suits to $500k+ class actions. Know your exposure before lawyers call.',
+      title: 'Risk Prioritization That Engineers Can Use',
+      description: 'Every finding includes severity, affected pages, and exact remediation guidance so your team can ship fixes quickly.',
     },
     {
       icon: <AlertIcon />,
-      title: 'Continuous Protection',
-      description: 'Weekly scans catch new lawsuit risks as you ship features. Get instant alerts before issues become expensive legal problems.',
+      title: 'Continuous Monitoring',
+      description: 'Run recurring scans as pages change. Get alerts when new accessibility, consent, or policy risks appear.',
     },
     {
       icon: <ShieldIcon />,
-      title: 'Fix It Before the Letter',
-      description: 'Developer-friendly remediation steps for every risk. Most issues fixed in hours, not months of back-and-forth with lawyers.',
+      title: 'Fix-First Workflows',
+      description: 'Every issue includes plain-English + technical fix instructions, so PMs and engineers can resolve blockers fast.',
     },
   ];
 
@@ -412,10 +412,10 @@ function FeaturesSection() {
             Why SaaS Companies Choose Sentinel
           </span>
           <h2 className="font-display text-4xl md:text-5xl text-slate-900 mb-6 text-balance">
-            Stop lawsuit risks before they cost you $50k+
+            Find and fix website compliance risks faster
           </h2>
           <p className="text-lg text-slate-600 leading-relaxed">
-            Built specifically for SaaS companies. Find and fix legal risks before demand letters arrive.
+            Built for SaaS founders and product teams who want practical risk visibility without compliance theater.
           </p>
         </div>
         
@@ -448,19 +448,19 @@ function HowItWorksSection() {
     {
       number: '01',
       title: 'Scan Your Site',
-      description: 'Enter your URL. We scan for 35+ types of lawsuit risks across ADA, GDPR, CCPA, and more.',
+      description: 'Enter your URL. We scan for 40+ types of lawsuit risks across ADA, GDPR, CCPA, and more.',
       icon: '🔍',
     },
     {
       number: '02',
       title: 'See Your Liability',
-      description: 'Get a lawsuit-risk score plus estimated legal costs for every violation found on your website.',
+      description: 'Get a clear risk score and a prioritized list of findings with affected pages.',
       icon: '⚖️',
     },
     {
       number: '03',
       title: 'Fix Before Lawyers Call',
-      description: 'Developer-friendly fix instructions for each risk. Most resolved in hours, avoiding $50k+ in legal fees.',
+      description: 'Developer-friendly fix instructions for each risk. Most can be fixed by your team in one sprint.',
       icon: '✅',
     },
   ];
@@ -473,10 +473,10 @@ function HowItWorksSection() {
             How It Works
           </span>
           <h2 className="font-display text-4xl md:text-5xl text-slate-900 mb-6 text-balance">
-            From scan to fix in minutes
+            From URL to action plan in minutes
           </h2>
           <p className="text-lg text-slate-600">
-            Know your lawsuit risk before demand letters arrive
+            See what needs fixing, where, and why
           </p>
         </div>
         
@@ -586,7 +586,7 @@ function PricingSection() {
   const plans = [
     {
       name: 'Basic',
-      price: { monthly: 29.99, annual: 299.90 },
+      price: { monthly: 29, annual: 290 },
       description: 'For early-stage SaaS',
       features: [
         '2 scans per month',
@@ -600,7 +600,7 @@ function PricingSection() {
     },
     {
       name: 'Pro',
-      price: { monthly: 79.99, annual: 799.90 },
+      price: { monthly: 79, annual: 790 },
       description: 'For growing SaaS companies',
       features: [
         'Weekly scans (4/month)',
@@ -638,10 +638,10 @@ function PricingSection() {
             Pricing
           </span>
           <h2 className="font-display text-4xl md:text-5xl text-slate-900 mb-6 text-balance">
-            Avoid $50k+ lawsuits for less than a lawyer's hourly rate
+            Simple pricing for continuous risk monitoring
           </h2>
           <p className="text-lg text-slate-600 mb-8">
-            Start with a free scan. Upgrade for continuous protection.
+            Start free, then upgrade for recurring scans and team workflows.
           </p>
           
           {/* Billing Toggle */}
@@ -750,7 +750,7 @@ function PricingSection() {
               See your lawsuit risks for free
             </h3>
             <p className="text-slate-600 mb-6 max-w-2xl mx-auto">
-              Not ready to commit? Get a free one-time scan to see what lawsuit risks are hiding on your SaaS website. Most find $50k-$150k in potential liability.
+              Run a one-time scan and get a practical list of what to fix first.
             </p>
             <Link
               href="/register"
@@ -771,7 +771,7 @@ function PricingSection() {
               <p className="font-semibold text-slate-900">Need Enterprise?</p>
               <p className="text-sm text-slate-500">Unlimited scans, custom frequency, API access</p>
             </div>
-            <a href="mailto:sentinelservice00@gmail.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
+            <a href="mailto:hello@sentinel-agency.com" className="px-5 py-2.5 bg-slate-900 text-white rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors">
               Contact Sales
             </a>
           </div>
@@ -779,7 +779,7 @@ function PricingSection() {
 
         {/* Pricing Disclaimer */}
         <p className="mt-8 text-center text-xs text-slate-500 max-w-2xl mx-auto leading-relaxed">
-          All plans include automated risk scanning only. Sentinel does not provide legal advice or guarantee compliance. 
+          Sentinel provides automated risk scanning and remediation guidance. We are not a law firm and do not provide legal advice. 
           <Link href="/disclaimer" className="text-indigo-600 hover:underline ml-1">Read full disclaimer</Link>.
         </p>
       </div>
@@ -793,28 +793,28 @@ function FAQSection() {
 
   const faqs = [
     {
-      question: 'How is this different from a compliance checklist?',
-      answer: 'We focus on lawsuit risk, not just compliance. Every finding shows estimated legal costs ($5k-$500k) and real-world liability exposure. Built specifically for SaaS companies facing demand letters, not enterprise compliance teams.',
+      question: 'How is Sentinel different from a checklist?',
+      answer: 'Checklists are static. Sentinel scans your real pages, finds concrete issues, and gives prioritized fixes your team can execute.',
     },
     {
-      question: 'What lawsuit risks do you detect?',
-      answer: 'ADA violations (accessibility), GDPR privacy leaks, CCPA violations, cookie consent issues, CalOPPA gaps, and 30+ other regulations that commonly trigger lawsuits against SaaS companies.',
+      question: 'What kinds of risks do you detect?',
+      answer: 'Accessibility issues (WCAG/ADA signals), cookie/consent gaps, privacy-policy mismatches, and common GDPR/CCPA risk patterns.',
     },
     {
-      question: 'How accurate are the liability estimates?',
-      answer: 'Based on settlement data from real lawsuits against SaaS companies. Actual costs vary by company size, jurisdiction, and case specifics. Our estimates show typical ranges, not legal advice.',
+      question: 'Do you provide legal advice?',
+      answer: 'No. Sentinel surfaces technical and policy risk indicators to help your team prioritize fixes. For legal interpretation, consult qualified counsel.',
     },
     {
-      question: 'Can I use this instead of a lawyer?',
-      answer: 'No. Sentinel identifies technical risks and estimates liability, but doesn\'t provide legal advice. Use it to catch issues early and have informed conversations with your attorney.',
+      question: 'How fast are scans?',
+      answer: 'Most SaaS sites scan in 2–5 minutes. Larger sites can take longer depending on page count and complexity.',
     },
     {
-      question: 'How long does a scan take?',
-      answer: 'Most SaaS sites scan in 2-3 minutes. Larger sites with 100+ pages may take 5-10 minutes. You\'ll get an email when your lawsuit-risk report is ready.',
+      question: 'What happens after a scan?',
+      answer: 'You get a risk score, issue list, and remediation steps. Paid plans unlock recurring scans, alerts, and team features.',
     },
     {
-      question: 'What happens if I find high-risk issues?',
-      answer: 'You get developer-friendly fix instructions for every risk. Most issues resolve in hours. For high-liability risks ($100k+), we recommend consulting an attorney while fixing.',
+      question: 'Who is Sentinel for?',
+      answer: 'SaaS founders, product teams, agencies, and growth teams that need practical risk visibility without heavyweight compliance tooling.',
     },
   ];
 
@@ -866,9 +866,9 @@ function FAQSection() {
         </div>
         
         <div className="mt-12 text-center">
-          <p className="text-slate-600 mb-4">Still have questions?</p>
+          <p className="text-slate-600 mb-4">Need help evaluating your site?</p>
           <a
-            href="mailto:sentinelservice00@gmail.com"
+            href="mailto:hello@sentinel-agency.com"
             className="inline-flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-500 transition-colors"
           >
             Contact our team →
@@ -892,18 +892,18 @@ function FinalCTASection() {
       <div className="container-narrow relative text-center">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-8">
           <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-sm font-medium">500+ SaaS companies scanned this month</span>
+          <span className="text-sm font-medium">Fast setup • No credit card required</span>
         </div>
         
         <h2 className="font-display text-4xl md:text-5xl lg:text-6xl mb-6 text-balance">
-          Don't wait for a demand letter to find out
+          Ship safer releases with less compliance guesswork
         </h2>
         <p className="text-xl text-indigo-100 mb-10 max-w-2xl mx-auto leading-relaxed">
-          Most SaaS companies find $50k-$150k in lawsuit risks. See yours in 2 minutes.
+          Run a free scan and get a prioritized remediation plan in minutes.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link href="/register" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-indigo-600 font-semibold rounded-xl hover:bg-indigo-50 transition-all shadow-xl hover:shadow-2xl">
-            Scan for Lawsuit Risks
+            Run Free Risk Scan
             <ArrowRightIcon />
           </Link>
           <Link href="/login" className="inline-flex items-center gap-2 px-8 py-4 bg-white/10 backdrop-blur-sm text-white font-semibold rounded-xl hover:bg-white/20 transition-all border border-white/20">
@@ -930,7 +930,7 @@ function Footer() {
               <span className="font-display text-xl text-white">Sentinel</span>
             </div>
             <p className="text-sm leading-relaxed text-slate-500">
-              Lawsuit-risk scanner for SaaS websites. Find legal risks before they cost you $50k+.
+              Risk monitoring for SaaS websites. Scan, prioritize, and fix accessibility + privacy issues faster.
             </p>
           </div>
           
@@ -959,15 +959,15 @@ function Footer() {
             <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wide">Contact</h4>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href="mailto:sentinelservice00@gmail.com" className="hover:text-white transition-colors">
-                  sentinelservice00@gmail.com
+                <a href="mailto:hello@sentinel-agency.com" className="hover:text-white transition-colors">
+                  hello@sentinel-agency.com
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">Twitter</a>
+                <a href="https://x.com" className="hover:text-white transition-colors">X / Twitter</a>
               </li>
               <li>
-                <a href="#" className="hover:text-white transition-colors">LinkedIn</a>
+                <a href="https://www.linkedin.com" className="hover:text-white transition-colors">LinkedIn</a>
               </li>
             </ul>
           </div>
